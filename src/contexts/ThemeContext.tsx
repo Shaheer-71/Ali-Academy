@@ -13,6 +13,8 @@ interface ThemeColors {
     warning: string;
     error: string;
     info: string;
+    gradientLight: string;
+    gradientDark: string;
 }
 
 interface ThemeContextType {
@@ -22,35 +24,39 @@ interface ThemeContextType {
 }
 
 const lightColors: ThemeColors = {
-    primary: '#1F3F4A',        // Logo dark teal
-    secondary: '#A4C400',      // Logo lime green
+    primary: '#0D2C4C',        // Logo deep navy (shield outer)
+    secondary: '#7FB8D9',      // Logo sky blue (ribbon)
     background: '#FFFFFF',
-    cardBackground: '#F4F7F8', // Light smooth teal-gray
-    text: '#1F3F4A',
-    textSecondary: '#5A7A80',  // Light teal-gray for clean UI
-    border: '#D5DFE1',
-    success: '#A4C400',
-    warning: '#A4C400',
-    error: '#1F3F4A',          // Stays consistent to your color identity
-    info: '#4E767F',           // Medium teal (professional & subtle)
+    cardBackground: '#F2F6F9', // Light blue-gray
+    text: '#0A1F33',           // Logo near-black navy
+    textSecondary: '#4C6B85',  // Muted navy-blue for secondary text
+    border: '#D6E3EC',
+    success: '#7FB8D9',
+    warning: '#7FB8D9',
+    error: '#0D2C4C',          // Stays consistent to logo identity
+    info: '#164A6E',           // Mid navy-blue (shield inner)
+    gradientLight: '#1A4E76',  // Slightly lighter than primary, for a subtle sheen
+    gradientDark: '#081F36',   // Slightly darker than primary, same hue family
 };
 
 const darkColors: ThemeColors = {
-    primary: '#3E6D73',        // Muted teal accent (professional + matches logo)
-    secondary: '#2A5055',      // Darker teal for depth
+    primary: '#2C6E96',        // Brighter navy-blue accent, visible on dark bg
+    secondary: '#7FB8D9',      // Logo sky blue for contrast pop
 
-    background: '#04090B',     // Deep teal-tinted black, clearly separates from cards
-    cardBackground: '#0E1A1D', // Darker teal-tinted card surface
+    background: '#0A1620',     // Deep navy (not flat black), keeps brand tint
+    cardBackground: '#152C40', // Clearly elevated navy card surface
 
-    text: '#E9EDEE',           // Soft white (not harsh)
-    textSecondary: '#8FA6AB',  // Teal-tinted gray for secondary text
+    text: '#E9F1F7',           // Soft white-blue
+    textSecondary: '#8CACC2',  // Muted sky-blue for secondary text
 
-    border: '#1C2E31',         // Teal-tinted, subtle premium border
+    border: '#22415A',         // Visible navy-tinted border
 
-    success: '#3E6D73',        // Keep teal tone for consistency
-    warning: '#3E6D73',
-    error: '#E6E6E6',
-    info: '#3E6D73',
+    success: '#7FB8D9',
+    warning: '#7FB8D9',
+    error: '#E9F1F7',
+    info: '#7FB8D9',
+    gradientLight: '#3E86B5',  // Slightly lighter than primary, for a subtle sheen
+    gradientDark: '#1D4F6E',   // Slightly darker than primary, same hue family
 };
 
 

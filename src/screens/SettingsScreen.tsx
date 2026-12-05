@@ -24,9 +24,10 @@ import {
   Moon,
 } from 'lucide-react-native';
 import TopSections from '@/src/components/common/TopSections';
-import { useRouter } from 'expo-router';
+import { useRouter } from '@/src/navigation/router';
 import { TextSizes } from '@/src/styles/TextSizes';
 import { useScreenAnimation } from '@/src/utils/animations';
+import { useSwipeTabNavigation } from '@/src/hooks/useSwipeTabNavigation';
 
 function ThemeToggle({ value, onToggle, colors }: { value: boolean; onToggle: () => void; colors: ReturnType<typeof useTheme>['colors'] }) {
   const anim = useRef(new Animated.Value(value ? 1 : 0)).current;
@@ -85,6 +86,7 @@ export default function SettingsScreen() {
   const { showConfirm, showInfo } = useDialog();
   const router = useRouter();
   const screenStyle = useScreenAnimation();
+  const swipeHandlers = useSwipeTabNavigation();
 
   const handleNavigateToActivateUsers = () => {
     try {
@@ -109,9 +111,13 @@ export default function SettingsScreen() {
       confirmText: 'Sign Out',
       cancelText: 'Cancel',
       destructive: true,
-      onConfirm: () => {
-        signOut();
-        router.back();
+      icon: LogOut,
+      onConfirm: async () => {
+        try {
+          await signOut();
+        } catch (err) {
+          console.warn('Sign out failed:', err);
+        }
       },
     });
   };
@@ -212,7 +218,7 @@ export default function SettingsScreen() {
 
 
   return (
-    <Animated.View style={[styles.container, screenStyle, { backgroundColor: colors.background }]}>
+    <Animated.View style={[styles.container, screenStyle, { backgroundColor: colors.background }]} {...swipeHandlers}>
       <TopSections />
       <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['left', 'right']}>
         <View style={[styles.sheet, { backgroundColor: colors.background }]}>

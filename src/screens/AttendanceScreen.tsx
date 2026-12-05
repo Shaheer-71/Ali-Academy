@@ -704,9 +704,9 @@ const [editModalVisible, setEditModalVisible] = useState(false);
             </View>
             <Text allowFontScaling={false} style={[s.statLabel, { color: colors.textSecondary }]}>Absent</Text>
           </View>
-          <View style={[s.rateBox, { backgroundColor: '#1F3F4A' }]}>
+          <View style={[s.rateBox, { backgroundColor: colors.primary }]}>
             <Text allowFontScaling={false} style={s.rateValue}>{stats.rate}%</Text>
-            <Text allowFontScaling={false} style={[s.rateLabel, { color: '#A4C400' }]}>Rate</Text>
+            <Text allowFontScaling={false} style={[s.rateLabel, { color: colors.secondary }]}>Rate</Text>
           </View>
         </View>
       </View>
@@ -715,7 +715,7 @@ const [editModalVisible, setEditModalVisible] = useState(false);
   // ── Main render ───────────────────────────────────────────────────────────────
   return (
     <Animated.View style={[s.container, { backgroundColor: colors.background }, screenStyle]}>
-      <TopSections onFilterPress={() => setFilterVisible(true)} isFiltered={isFiltered} />
+      <TopSections onFilterPress={() => setFilterVisible(true)} isFiltered={isFiltered} showNotifications={false} />
       <SafeAreaView style={[s.screenBody, { backgroundColor: colors.background }]} edges={['left', 'right', 'bottom']}>
 
         <ErrorModal

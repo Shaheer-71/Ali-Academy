@@ -143,6 +143,20 @@ export const getPasswordValidationError = (password: string, confirmPassword: st
         };
     }
 
+    if (!/[0-9]/.test(password)) {
+        return {
+            title: 'Missing a Number',
+            message: 'Your password must include at least one number.',
+        };
+    }
+
+    if (!/[^A-Za-z0-9]/.test(password)) {
+        return {
+            title: 'Missing a Special Character',
+            message: 'Your password must include at least one special character.',
+        };
+    }
+
     if (password !== confirmPassword) {
         return {
             title: 'Passwords Don\'t Match',

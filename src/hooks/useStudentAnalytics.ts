@@ -1,7 +1,9 @@
 // hooks/useStudentAnalytics.ts - DEFINITIVE TYPE FIX
 import { useState, useEffect } from 'react';
 import { supabase } from '@/src/lib/supabase';
-import { StudentAnalytics, QuizResult, Student, Subject } from '../types/analytics';
+import { StudentAnalytics } from '../types/analytics';
+import { weeklyAttendanceTrend } from '@/src/utils/attendanceTrend';
+import { monthToDateAttendanceRate } from '@/src/utils/monthToDate';
 
 type QuizResultWithSubject = {
     percentage: number | null;
@@ -67,22 +69,43 @@ export const useStudentAnalytics = (email: string | undefined) => {
                     throw new Error('You are not assigned to any class yet. Please contact your administrator.');
                 }
 
-                // Get student's attendance
-                const { data: attendanceData, error: attendanceError } = await supabase
-                    .from('attendance')
-                    .select('status')
-                    .eq('student_id', student.id);
+                // ── Windows ─────────────────────────────────────────────────
+                // Attendance = MONTH-TO-DATE, weekdays only, unmarked weekdays
+                // counted absent. Quiz completion & grade = ALL-TIME.
 
-                if (attendanceError) {
-                    console.warn('Attendance error:', attendanceError);
-                }
+                // Attendance only needs the last ~10 weeks (8-week trend + this
+                // month's rate) — not the student's whole history.
+                const attSince = new Date();
+                attSince.setDate(attSince.getDate() - 75);
+                const attSinceStr = attSince.toISOString().slice(0, 10);
 
-                const totalAttendanceDays = attendanceData?.length || 0;
-                const presentDays = attendanceData?.filter(record => record.status === 'present').length || 0;
-                const attendance_rate = totalAttendanceDays > 0 ? Math.round((presentDays / totalAttendanceDays) * 100) : 0;
+                // Fetch everything that doesn't depend on the enrolled-subjects list
+                // in one round trip.
+                const [
+                    { data: attendanceData, error: attendanceError },
+                    { data: enrollmentRows, error: enrollErr },
+                    { data: classStudents, error: classStudentsError },
+                    { data: allClassResults, error: rankingError },
+                ] = await Promise.all([
+                    supabase.from('attendance').select('status, date').eq('student_id', student.id).gte('date', attSinceStr),
+                    supabase.from('student_subject_enrollments').select('subject_id').eq('student_id', student.id).eq('class_id', student.class_id).eq('is_active', true),
+                    supabase.from('students').select('id').eq('class_id', student.class_id).eq('is_deleted', false),
+                    supabase.from('quiz_results').select('student_id, percentage, quizzes!inner(class_id)').eq('quizzes.class_id', student.class_id).limit(20000),
+                ]);
 
-                // Get student's quiz results - FIXED TYPE HANDLING
-                const { data: quizResultsRaw, error: quizError } = await supabase
+                if (attendanceError) console.warn('Attendance error:', attendanceError);
+                if (enrollErr) console.warn('Enrollment error:', enrollErr);
+                if (classStudentsError) console.warn('Class students error:', classStudentsError);
+                if (rankingError) console.warn('Ranking error:', rankingError);
+
+                const enrolledSubjectIds = [...new Set((enrollmentRows || []).map((r: any) => r.subject_id).filter(Boolean))];
+
+                const attendance_trend = weeklyAttendanceTrend(attendanceData || []);
+                const attendance_rate = monthToDateAttendanceRate(attendanceData || []);
+
+                // Student's quiz results + the class's quiz list, in parallel —
+                // both scoped to the subjects the student is enrolled in.
+                let quizResultsQuery = supabase
                     .from('quiz_results')
                     .select(`
                         percentage,
@@ -98,11 +121,24 @@ export const useStudentAnalytics = (email: string | undefined) => {
                     `)
                     .eq('student_id', student.id)
                     .eq('quizzes.class_id', student.class_id)
-                    .order('created_at', { ascending: false });
-
-                if (quizError) {
-                    console.warn('Quiz results error:', quizError);
+                    .order('created_at', { ascending: false })
+                    .limit(5000);
+                let classQuizzesQuery = supabase
+                    .from('quizzes')
+                    .select('id, subject_id, subjects!inner(name)')
+                    .eq('class_id', student.class_id)
+                    .limit(5000);
+                if (enrolledSubjectIds.length > 0) {
+                    quizResultsQuery = quizResultsQuery.in('quizzes.subject_id', enrolledSubjectIds);
+                    classQuizzesQuery = classQuizzesQuery.in('subject_id', enrolledSubjectIds);
                 }
+                const [
+                    { data: quizResultsRaw, error: quizError },
+                    { data: classQuizzesRaw, error: classQuizzesError },
+                ] = await Promise.all([quizResultsQuery, classQuizzesQuery]);
+
+                if (quizError) console.warn('Quiz results error:', quizError);
+                if (classQuizzesError) console.warn('Class quizzes error:', classQuizzesError);
 
                 // CRITICAL FIX: Cast the data properly to override TypeScript inference
                 const typedQuizResults = (quizResultsRaw as any[])?.map((result: any) => ({
@@ -142,18 +178,13 @@ export const useStudentAnalytics = (email: string | undefined) => {
                     }
                 }
 
-                // Get total quizzes for the class
-                const { data: totalQuizzes, error: totalQuizzesError } = await supabase
-                    .from('quizzes')
-                    .select('id')
-                    .eq('class_id', student.class_id);
-
-                if (totalQuizzesError) {
-                    console.warn('Total quizzes error:', totalQuizzesError);
-                }
-
-                const total_assignments = totalQuizzes?.length || 0;
-                const assignments_completed = typedQuizResults.length;
+                // Quizzes assigned to this student = class quizzes in the
+                // student's enrolled subjects (from the parallel fetch above).
+                const classQuizzes = (classQuizzesRaw as any[]) || [];
+                const total_assignments = classQuizzes.length;
+                const assignments_completed = total_assignments > 0
+                    ? Math.min(typedQuizResults.length, total_assignments)
+                    : typedQuizResults.length;
 
                 // Group results by subject - NOW THIS WILL WORK
                 const subjectGroups: Record<string, { name: string; percentages: number[]; completed: number }> = {};
@@ -174,26 +205,11 @@ export const useStudentAnalytics = (email: string | undefined) => {
                     }
                 });
 
-                // Get total quizzes per subject for this class - FIXED TYPE HANDLING
-                const { data: subjectQuizzesRaw, error: subjectQuizzesError } = await supabase
-                    .from('quizzes')
-                    .select(`
-                        subject_id,
-                        subjects!inner(name)
-                    `)
-                    .eq('class_id', student.class_id);
-
-                if (subjectQuizzesError) {
-                    console.warn('Subject quizzes error:', subjectQuizzesError);
-                }
-
-                // CRITICAL FIX: Cast the subject quiz data properly
-                const subjectQuizzes = (subjectQuizzesRaw as any[])?.map((quiz: any) => ({
+                // Total quizzes per subject (reuse the class-quiz list fetched above)
+                const subjectQuizzes: SubjectQuizData[] = classQuizzes.map((quiz: any) => ({
                     subject_id: quiz.subject_id,
-                    subjects: {
-                        name: quiz.subjects.name
-                    }
-                })) || [] as SubjectQuizData[];
+                    subjects: { name: quiz.subjects?.name },
+                }));
 
                 const subjectTotals: Record<string, number> = {};
                 subjectQuizzes.forEach((quiz) => {
@@ -211,33 +227,9 @@ export const useStudentAnalytics = (email: string | undefined) => {
                     total_assignments: subjectTotals[subjectName] || 0
                 }));
 
-                // Get class students for ranking
-                const { data: classStudents, error: classStudentsError } = await supabase
-                    .from('students')
-                    .select('id')
-                    .eq('class_id', student.class_id)
-                    .eq('is_deleted', false);
-
-                if (classStudentsError) {
-                    console.warn('Class students error:', classStudentsError);
-                }
-
                 const total_students = classStudents?.length || 0;
 
-                // Calculate student ranking
-                const { data: allClassResults, error: rankingError } = await supabase
-                    .from('quiz_results')
-                    .select(`
-                        student_id,
-                        percentage,
-                        quizzes!inner(class_id)
-                    `)
-                    .eq('quizzes.class_id', student.class_id);
-
-                if (rankingError) {
-                    console.warn('Ranking error:', rankingError);
-                }
-
+                // ── Student ranking within the class (from the batch fetch above) ──
                 const studentAverages: Record<string, number[]> = {};
                 (allClassResults || []).forEach((result: any) => {
                     if (!studentAverages[result.student_id]) {
@@ -264,6 +256,7 @@ export const useStudentAnalytics = (email: string | undefined) => {
                     total_students,
                     improvement_trend,
                     recent_grades,
+                    attendance_trend,
                     subjects
                 };
 

@@ -10,8 +10,8 @@ import {
   Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
+import { LinearGradient } from '@/src/compat/linear-gradient';
+import { useRouter } from '@/src/navigation/router';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useTheme } from '@/src/contexts/ThemeContext';
 import { useNotifications } from '@/src/contexts/NotificationContext';
@@ -20,6 +20,7 @@ import { Users, ClipboardCheck, BookOpen, NotebookPen, ChartBar as BarChart3, Ca
 import TopSections from '@/src/components/common/TopSections';
 import { Animated } from 'react-native';
 import { useScreenAnimation, useButtonAnimation, useCardAnimation } from '@/src/utils/animations';
+import { useSwipeTabNavigation } from '@/src/hooks/useSwipeTabNavigation';
 import { ErrorModal } from '@/src/components/common/ErrorModal';
 import { handleError, handleDataFetchError } from '@/src/utils/errorHandler/homeErrorHandler';
 
@@ -63,6 +64,7 @@ export default function HomeScreen() {
   });
   const [recentActivities, setRecentActivities] = useState<RecentActivity[]>([]);
   const screenStyle = useScreenAnimation();
+  const swipeHandlers = useSwipeTabNavigation();
 
   // Error handling state
   const [errorModal, setErrorModal] = useState({
@@ -498,22 +500,22 @@ export default function HomeScreen() {
     if (profile?.role === 'teacher' || profile?.role === 'admin' || profile?.role === 'superadmin') {
       return [
         {
-          title: 'Mark Attendance',
+          title: 'Attendance',
           icon: ClipboardCheck,
           onPress: () => router.push('/attendance')
         },
         {
-          title: 'Upload Lecture',
+          title: 'Lecture',
           icon: BookOpen,
           onPress: () => router.push('/lectures')
         },
         {
-          title: 'Assign Diary',
+          title: 'Diary',
           icon: NotebookPen,
           onPress: () => router.push('/dairy')
         },
         {
-          title: 'Manage Students',
+          title: 'Students',
           icon: Users,
           onPress: () => router.push('/students')
         },
@@ -601,10 +603,10 @@ export default function HomeScreen() {
   const quickActions = getRoleBasedQuickActions();
   const statsLabels = getStatsLabels();
   const statsValues = getStatsValues();
-  const badgeGradient: [string, string] = [colors.primary, '#173239'];
+  const badgeGradient: [string, string] = [colors.gradientLight, colors.gradientDark];
 
   return (
-    <Animated.View style={[styles.container, screenStyle, { backgroundColor: colors.background }]}>
+    <Animated.View style={[styles.container, screenStyle, { backgroundColor: colors.background }]} {...swipeHandlers}>
       <TopSections showNotifications={true} />
       <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['left', 'right', "bottom"]}>
         <View style={{ flex: 1 }}>
@@ -626,7 +628,7 @@ export default function HomeScreen() {
             >
               {/* Dynamic Quick Stats */}
               <View style={styles.statsSection}>
-                <View style={[styles.overviewCard, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
+                <View style={[styles.overviewCard, { backgroundColor: colors.cardBackground, borderColor: colors.border, shadowColor: colors.primary }]}>
                   <LinearGradient
                     colors={[colors.secondary, colors.primary]}
                     start={{ x: 0, y: 0 }}
@@ -678,7 +680,7 @@ export default function HomeScreen() {
                   {quickActions.map((action, index) => (
                     <TouchableOpacity
                       key={index}
-                      style={[styles.actionCard, { backgroundColor: colors.cardBackground, borderColor: colors.border, width: ACTION_CARD_WIDTH }]}
+                      style={[styles.actionCard, { backgroundColor: colors.cardBackground, borderColor: colors.border, width: ACTION_CARD_WIDTH, shadowColor: colors.primary }]}
                       onPress={action.onPress}
                       activeOpacity={0.7}
                     >
@@ -709,7 +711,7 @@ export default function HomeScreen() {
                     recentActivities.map((activity) => {
                       const meta = getActivityMeta(activity.type);
                       return (
-                        <View key={activity.id} style={[styles.activityCard, { backgroundColor: colors.cardBackground }]}>
+                        <View key={activity.id} style={[styles.activityCard, { backgroundColor: colors.cardBackground, shadowColor: colors.primary }]}>
                           <View style={[styles.activityIconWrap, { backgroundColor: `${meta.color}18` }]}>
                             <meta.icon size={18} color={meta.color} />
                           </View>
@@ -721,7 +723,7 @@ export default function HomeScreen() {
                       );
                     })
                   ) : (
-                    <View style={[styles.activityCard, { backgroundColor: colors.cardBackground }]}>
+                    <View style={[styles.activityCard, { backgroundColor: colors.cardBackground, shadowColor: colors.primary }]}>
                       <View style={[styles.activityIconWrap, { backgroundColor: `${colors.primary}18` }]}>
                         <Sparkles size={18} color={colors.primary} />
                       </View>
@@ -757,6 +759,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   sheet: {
+    // Matches ProfileScreen's styles.sheet exactly — same overlap amount,
+    // same radius, no shadow (shadow + overflow: 'hidden' on one view
+    // suppresses the radius clipping on iOS, which is why Profile's never
+    // had one either).
     flex: 1,
     marginTop: -24,
     borderTopLeftRadius: 28,
@@ -775,7 +781,6 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
     overflow: 'hidden',
-    shadowColor: '#1F3F4A',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.12,
     shadowRadius: 16,
@@ -847,7 +852,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: 22,
     borderWidth: 1,
-    shadowColor: '#1F3F4A',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.07,
     shadowRadius: 12,
@@ -878,7 +882,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 14,
     gap: 12,
-    shadowColor: '#1F3F4A',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 6,

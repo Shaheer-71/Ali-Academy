@@ -17,7 +17,7 @@ import { useAuth } from '@/src/contexts/AuthContext';
 import { useTheme } from '@/src/contexts/ThemeContext';
 import { supabase } from '@/src/lib/supabase';
 import { uploadToCloudinary } from '@/src/lib/cloudinary';
-import * as DocumentPicker from 'expo-document-picker';
+import * as DocumentPicker from '@/src/compat/document-picker';
 import { Plus, BookOpen, ChevronRight, Check } from 'lucide-react-native';
 import { SkeletonBox } from '@/src/components/common/Skeleton';
 import TopSections from '@/src/components/common/TopSections';
@@ -551,6 +551,7 @@ export default function DiaryScreen() {
       <TopSections
         onFilterPress={() => setFilterVisible(true)}
         isFiltered={isFiltered}
+        showNotifications={false}
       />
       <SafeAreaView style={[styles.container, localStyles.screenBody, { backgroundColor: colors.background }]} edges={['left', 'right', 'bottom']}>
         <ErrorModal

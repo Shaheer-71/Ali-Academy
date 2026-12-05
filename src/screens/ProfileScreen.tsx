@@ -6,6 +6,7 @@ import { Mail, BadgeCheck, GraduationCap, Phone, CircleCheck, CalendarDays, Hash
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useTheme } from '@/src/contexts/ThemeContext';
 import TopSections from '@/src/components/common/TopSections';
+import { useSwipeTabNavigation } from '@/src/hooks/useSwipeTabNavigation';
 import { TextSizes } from '@/src/styles/TextSizes';
 
 interface InfoRowData {
@@ -51,6 +52,7 @@ const capitalize = (value?: string | null) => {
 export default function ProfileScreen() {
   const { profile, student } = useAuth();
   const { colors } = useTheme();
+  const swipeHandlers = useSwipeTabNavigation();
 
   const className = student?.classes?.name;
 
@@ -100,7 +102,7 @@ export default function ProfileScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['left', 'right', 'bottom']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['left', 'right', 'bottom']} {...swipeHandlers}>
       <TopSections showNotifications={true} />
       <View style={[styles.sheet, { backgroundColor: colors.background }]}>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>

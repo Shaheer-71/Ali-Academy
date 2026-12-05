@@ -7,6 +7,7 @@ export interface StudentAnalytics {
     total_students: number;
     improvement_trend: 'up' | 'down' | 'stable';
     recent_grades: number[];
+    attendance_trend: number[]; // weekly present-rate, last 8 weeks (oldest → newest)
     subjects: {
         name: string;
         grade: number;

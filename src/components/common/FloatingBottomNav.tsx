@@ -3,7 +3,7 @@ import React, { useEffect, useRef } from 'react';
 import { View, Pressable, StyleSheet, Animated, Platform, Dimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { LinearGradient } from 'expo-linear-gradient';
+import { LinearGradient } from '@/src/compat/linear-gradient';
 import { House as Home, User, Settings as SettingsIcon } from 'lucide-react-native';
 import { useTheme } from '@/src/contexts/ThemeContext';
 
@@ -21,6 +21,10 @@ const ITEMS: { key: NavKey; label: string; icon: typeof Home; routeName: string 
     { key: 'profile', label: 'Profile', icon: User, routeName: 'profile' },
     { key: 'settings', label: 'Settings', icon: SettingsIcon, routeName: 'settings' },
 ];
+
+// Left/right order for swipe navigation between the primary tabs — single
+// source of truth shared with useSwipeTabNavigation.
+export const PRIMARY_TAB_ORDER = ITEMS.map(item => item.routeName);
 
 export default function FloatingBottomNav({ state, navigation }: BottomTabBarProps) {
     const { colors } = useTheme();
@@ -63,7 +67,8 @@ export default function FloatingBottomNav({ state, navigation }: BottomTabBarPro
         >
             <View style={styles.navShadow}>
                 <LinearGradient
-                    colors={['#173239', colors.primary, '#173239']}
+                    colors={[colors.gradientLight, colors.primary, colors.gradientDark]}
+                    locations={[0, 0.45, 1]}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
                     style={styles.navClip}

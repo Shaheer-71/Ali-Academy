@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import { LucideIcon } from 'lucide-react-native';
 
 export type DialogType = 'error' | 'success' | 'confirm' | 'warning' | 'info';
 
@@ -8,6 +9,8 @@ interface ConfirmOptions {
     confirmText?: string;
     cancelText?: string;
     destructive?: boolean;
+    /** Overrides the default HelpCircle icon for this confirm dialog (e.g. LogOut for a sign-out prompt). */
+    icon?: LucideIcon;
     onConfirm: () => void;
     onCancel?: () => void;
 }
@@ -26,6 +29,7 @@ interface DialogState {
     confirmText?: string;
     cancelText?: string;
     destructive?: boolean;
+    icon?: LucideIcon;
     onConfirm?: () => void;
     onClose?: () => void;
 }
@@ -82,6 +86,7 @@ export const DialogProvider: React.FC<{ children: ReactNode }> = ({ children }) 
             confirmText: options.confirmText ?? 'Confirm',
             cancelText: options.cancelText ?? 'Cancel',
             destructive: options.destructive ?? false,
+            icon: options.icon,
             onConfirm: options.onConfirm,
         });
     }, []);
@@ -136,6 +141,7 @@ const AppDialogRenderer = ({
             confirmText={dialog.confirmText}
             cancelText={dialog.cancelText}
             destructive={dialog.destructive}
+            icon={dialog.icon}
             onClose={handleClose}
             onConfirm={handleConfirm}
             onCancel={handleCancel}

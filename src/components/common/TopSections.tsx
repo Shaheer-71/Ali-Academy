@@ -12,12 +12,12 @@ import {
     Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
-import { StatusBar } from 'expo-status-bar';
+import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect } from 'react-native-svg';
+import { StatusBar } from '@/src/compat/status-bar';
 
 const { height: WINDOW_HEIGHT } = Dimensions.get('window');
 import { useRoute } from '@react-navigation/native';
-import { useRouter } from 'expo-router';
+import { useRouter } from '@/src/navigation/router';
 import { Bell, X, CheckCheck, Trash2, SlidersHorizontal, Briefcase, ChevronLeft } from 'lucide-react-native';
 import { useTheme } from '@/src/contexts/ThemeContext';
 import { useAuth } from '@/src/contexts/AuthContext';
@@ -47,6 +47,7 @@ export default function TopSection({ showNotifications = true, onFilterPress, is
         clearAll,
     } = useNotifications();
 
+    const [headerSize, setHeaderSize] = useState({ width: 0, height: 0 });
     const [notificationsVisible, setNotificationsVisible] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const [filter, setFilter] = useState<'all' | 'unread'>('all');
@@ -144,12 +145,29 @@ export default function TopSection({ showNotifications = true, onFilterPress, is
             edges={['top', 'left', 'right']}
         >
             <StatusBar style="light" backgroundColor={colors.primary} />
-            <LinearGradient
-                colors={[colors.primary, '#173239']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 0, y: 1 }}
+            <View
                 style={styles.heroContent}
+                onLayout={(e) => {
+                    const { width, height } = e.nativeEvent.layout;
+                    setHeaderSize({ width, height });
+                }}
             >
+                {headerSize.width > 0 && headerSize.height > 0 && (
+                    <Svg
+                        width={headerSize.width}
+                        height={headerSize.height}
+                        style={StyleSheet.absoluteFillObject}
+                        pointerEvents="none"
+                    >
+                        <Defs>
+                            <SvgLinearGradient id="headerGradient" x1="0" y1="0" x2="0" y2="1">
+                                <Stop offset="0" stopColor={colors.primary} />
+                                <Stop offset="1" stopColor="#0A1F33" />
+                            </SvgLinearGradient>
+                        </Defs>
+                        <Rect x={0} y={0} width={headerSize.width} height={headerSize.height} fill="url(#headerGradient)" />
+                    </Svg>
+                )}
                 <View style={styles.heroTopRow}>
                     <View style={styles.heroTextCol}>
                         {isHome ? (
@@ -202,7 +220,7 @@ export default function TopSection({ showNotifications = true, onFilterPress, is
                     </View>
                     {actionButtons}
                 </View>
-            </LinearGradient>
+            </View>
 
             {/* Notifications Modal - 50% BOTTOM SHEET */}
             <Modal
@@ -370,6 +388,7 @@ const styles = StyleSheet.create({
     },
     commonHeaderTextCol: {
         flex: 1,
+        gap: 4,
     },
     backIconButton: {
         width: 36,
@@ -382,7 +401,7 @@ const styles = StyleSheet.create({
     heroContent: {
         paddingHorizontal: 20,
         paddingTop: 8,
-        paddingBottom: 36,
+        paddingBottom: 44,
     },
     heroTopRow: {
         flexDirection: 'row',
@@ -392,8 +411,7 @@ const styles = StyleSheet.create({
     heroTextCol: {
         flex: 1,
         marginRight: 12,
-        minHeight: 64,
-        justifyContent: 'center',
+        gap: 6,
     },
     heroGreeting: {
         fontSize: TextSizes.tiny,
@@ -406,27 +424,23 @@ const styles = StyleSheet.create({
         fontSize: TextSizes.xlarge + 6,
         fontFamily: 'Inter-SemiBold',
         color: '#FFFFFF',
-        marginTop: 4,
         letterSpacing: -0.3,
     },
     heroTitle: {
         fontSize: TextSizes.xlarge + 6,
         fontFamily: 'Inter-SemiBold',
         color: '#FFFFFF',
-        marginTop: 4,
         letterSpacing: -0.3,
     },
     heroSubtitle: {
         fontSize: TextSizes.small,
         fontFamily: 'Inter-Regular',
         color: 'rgba(255,255,255,0.65)',
-        marginTop: 4,
     },
     chipsRow: {
         flexDirection: 'row',
         flexWrap: 'wrap',
         gap: 6,
-        marginTop: 8,
     },
     chip: {
         flexDirection: 'row',

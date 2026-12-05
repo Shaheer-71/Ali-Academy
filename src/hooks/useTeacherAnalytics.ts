@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/src/lib/supabase';
 import { StudentPerformance, ClassAnalytics, Class } from '../types/analytics';
+import { monthStartDateStr, monthToDateAttendanceRate } from '@/src/utils/monthToDate';
 
 // Define proper types for Supabase responses
 type StudentWithClass = {
@@ -212,6 +213,12 @@ export const useTeacherAnalytics = (profileId: string | undefined, selectedClass
                     return;
                 }
 
+                // ── Windows ─────────────────────────────────────────────────
+                // Attendance is MONTH-TO-DATE (1st of this month → today), with a
+                // weekdays-only denominator and unmarked weekdays counted absent.
+                // Quiz completion & average grade are ALL-TIME (cumulative).
+                const monthStr = monthStartDateStr();
+
                 // Step 4: Batch-fetch all performance data (3 queries instead of 3N)
                 const allStudentIds = students.map(s => s.id);
 
@@ -222,28 +229,33 @@ export const useTeacherAnalytics = (profileId: string | undefined, selectedClass
                 ] = await Promise.all([
                     supabase
                         .from('attendance')
-                        .select('student_id, status')
-                        .in('student_id', allStudentIds),
+                        .select('student_id, status, date')
+                        .in('student_id', allStudentIds)
+                        .gte('date', monthStr),
                     supabase
                         .from('quiz_results')
                         .select('student_id, percentage, quizzes!inner(class_id, subject_id)')
-                        .in('student_id', allStudentIds),
+                        .in('student_id', allStudentIds)
+                        .in('quizzes.class_id', classIds)
+                        .in('quizzes.subject_id', effectiveSubjectIDs)
+                        .limit(20000),
                     supabase
                         .from('quizzes')
                         .select('id, class_id, subject_id')
                         .in('class_id', classIds)
-                        .in('subject_id', effectiveSubjectIDs),
+                        .in('subject_id', effectiveSubjectIDs)
+                        .limit(20000),
                 ]);
 
                 // Build lookup maps — filter by this teacher's classes AND effective subjects only
                 const classIdSet = new Set(classIds);
                 const subjectIdSet = new Set(effectiveSubjectIDs);
 
-                const attendanceMap: Record<string, { total: number; present: number }> = {};
+                // Month-to-date present weekdays per student
+                const attendanceRows: Record<string, { status: string | null; date: string | null }[]> = {};
                 (allAttendanceData || []).forEach((r: any) => {
-                    if (!attendanceMap[r.student_id]) attendanceMap[r.student_id] = { total: 0, present: 0 };
-                    attendanceMap[r.student_id].total++;
-                    if (r.status === 'present') attendanceMap[r.student_id].present++;
+                    if (!attendanceRows[r.student_id]) attendanceRows[r.student_id] = [];
+                    attendanceRows[r.student_id].push({ status: r.status, date: r.date });
                 });
 
                 const quizResultsMap: Record<string, number[]> = {};
@@ -261,8 +273,7 @@ export const useTeacherAnalytics = (profileId: string | undefined, selectedClass
                 });
 
                 const performanceData: StudentPerformance[] = students.map(student => {
-                    const att = attendanceMap[student.id] || { total: 0, present: 0 };
-                    const attendance_rate = att.total > 0 ? Math.round((att.present / att.total) * 100) : 0;
+                    const attendance_rate = monthToDateAttendanceRate(attendanceRows[student.id] || []);
                     const percentages = quizResultsMap[student.id] || [];
                     const average_grade = percentages.length > 0 ?
                         Math.round(percentages.reduce((sum, p) => sum + p, 0) / percentages.length) : 0;

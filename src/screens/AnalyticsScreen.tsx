@@ -22,6 +22,7 @@ export default function AnalyticsScreen() {
             <TopSections
                 onFilterPress={isTeacher ? () => setFilterVisible(true) : undefined}
                 isFiltered={isTeacher ? isFiltered : false}
+                showNotifications={false}
             />
             <View style={{ flex: 1, marginTop: -24, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden', backgroundColor: colors.background }}>
                 {profile?.role === 'student' ? (

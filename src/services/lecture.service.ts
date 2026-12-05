@@ -2,9 +2,9 @@
 import { supabase } from '@/src/lib/supabase';
 import { uploadToCloudinary } from '@/src/lib/cloudinary';
 import { Lecture, LectureFormData } from '@/src/types/lectures';
-import * as Linking from 'expo-linking';
-import * as FileSystem from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
+import { Linking } from 'react-native';
+import * as FileSystem from '@/src/compat/file-system';
+import * as Sharing from '@/src/compat/sharing';
 import { sendPushNotification } from '../lib/notifications';
 
 class LectureService {

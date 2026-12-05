@@ -616,6 +616,7 @@ export default function TimetableScreen() {
             <TopSection
                 onFilterPress={() => setFilterVisible(true)}
                 isFiltered={isFiltered}
+                showNotifications={false}
             />
             <SafeAreaView style={[s.screenBody, { backgroundColor: colors.background }]} edges={['left', 'right', 'bottom']}>
                 <Animated.View style={[{ flex: 1 }, screenStyle]}>

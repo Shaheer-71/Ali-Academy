@@ -1,16 +1,15 @@
 // src/utils/rememberMe.ts
-// Biometric-gated "Remember Me" credential vault. Storage uses expo-secure-store
-// (OS keychain/keystore backed) instead of react-native-keychain, and every read
-// is explicitly gated behind an expo-local-authentication prompt, since Expo Go
-// (this project's dev environment) can't run react-native-keychain's native code.
+// Biometric-gated "Remember Me" credential vault. Bare RN can use
+// react-native-keychain directly (the SecureStore + LocalAuthentication split
+// in the Expo version only existed because Expo Go couldn't run Keychain's
+// native code) — Keychain does both storage AND the native auth challenge in
+// one call, gated by accessControl on the stored item itself.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as SecureStore from 'expo-secure-store';
-import * as LocalAuthentication from 'expo-local-authentication';
+import * as Keychain from 'react-native-keychain';
 
 const ACCOUNTS_LIST_KEY = 'ali_academy_accounts_list';
 
 function accountKey(email: string): string {
-  // SecureStore keys must be alphanumeric/./-/_ only — hash-free but safe encoding.
   return `ali_academy_account_${email.toLowerCase().trim().replace(/[^a-z0-9]/g, '_')}`;
 }
 
@@ -35,13 +34,28 @@ export async function isAccountSaved(email: string): Promise<boolean> {
 
 // Write is silent (no biometric at save time) — the confirm step right after
 // (confirmSavedCredentials) is what proves the device owner can read it back.
+//
+// If the device has real security (biometry or a passcode), the item is
+// saved gated behind BIOMETRY_ANY_OR_DEVICE_PASSCODE, so every future read
+// re-triggers the OS's native prompt. If the device has neither, the gated
+// write itself fails, and we fall back to a plain (ungated) write — reads of
+// that item never prompt, matching "Easy Login" on devices with no
+// authentication set up at all.
 export async function saveRememberedCredentials(
   email: string,
   password: string,
 ): Promise<boolean> {
   const key = email.toLowerCase().trim();
   try {
-    await SecureStore.setItemAsync(accountKey(key), JSON.stringify({ email: key, password }));
+    try {
+      await Keychain.setGenericPassword(key, password, {
+        service: accountKey(key),
+        accessControl: Keychain.ACCESS_CONTROL.BIOMETRY_ANY_OR_DEVICE_PASSCODE,
+        accessible: Keychain.ACCESSIBLE.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+      });
+    } catch {
+      await Keychain.setGenericPassword(key, password, { service: accountKey(key) });
+    }
 
     const accounts = await getSavedAccounts();
     if (!accounts.includes(key)) {
@@ -49,56 +63,41 @@ export async function saveRememberedCredentials(
     }
     return true;
   } catch {
-    await SecureStore.deleteItemAsync(accountKey(key)).catch(() => {});
+    await Keychain.resetGenericPassword({ service: accountKey(key) }).catch(() => {});
     return false;
   }
 }
 
 export type AuthFailureReason = 'cancelled' | 'lockout' | 'no_authenticator' | 'not_found' | 'unknown';
 
-function classifyAuthResult(result: LocalAuthentication.LocalAuthenticationResult): AuthFailureReason {
-  if (result.success) return 'unknown'; // unused when success
-  switch (result.error) {
-    case 'user_cancel':
-    case 'system_cancel':
-    case 'app_cancel':
-      return 'cancelled';
-    case 'lockout':
-      return 'lockout';
-    case 'not_available':
-    case 'not_enrolled':
-    case 'passcode_not_set':
-      return 'no_authenticator';
-    default:
-      return 'unknown';
+function classifyAuthError(error: unknown): AuthFailureReason {
+  const message = String((error as Error)?.message ?? error ?? '').toLowerCase();
+  if (message.includes('cancel')) return 'cancelled';
+  if (message.includes('lockout') || message.includes('too many attempts') || message.includes('locked')) return 'lockout';
+  if (message.includes('not available') || message.includes('not enrolled') || message.includes('passcode') && message.includes('not set')) {
+    return 'no_authenticator';
   }
+  return 'unknown';
 }
 
 export type ConfirmResult = { ok: true } | { ok: false; reason: AuthFailureReason };
 
 // Asks the device for whatever it has configured — Face ID, fingerprint, or a
-// plain device passcode — same as Sanid. We never pre-check what's enrolled;
-// we just ask the OS and let it pick the right prompt for that specific
-// phone. If the device has nothing configured at all, the OS call fails
-// immediately with 'no_authenticator' and we treat that as an automatic pass
-// (nothing to gate against, so Remember Me just works with no prompt).
+// plain device passcode — same as Sanid. The stored item's own accessControl
+// (set in saveRememberedCredentials) determines whether this prompts at all:
+// devices with nothing configured wrote an ungated item, so this reads it
+// straight through with no prompt.
 export async function confirmSavedCredentials(email: string): Promise<ConfirmResult> {
+  const key = email.toLowerCase().trim();
   try {
-    const stored = await SecureStore.getItemAsync(accountKey(email));
-    if (!stored) return { ok: false, reason: 'not_found' };
-
-    const result = await LocalAuthentication.authenticateAsync({
-      promptMessage: 'Confirm to enable Remember Me',
-      disableDeviceFallback: false,
+    const result = await Keychain.getGenericPassword({
+      service: accountKey(key),
+      authenticationPrompt: { title: 'Confirm to enable Remember Me' },
     });
-    if (!result.success) {
-      const reason = classifyAuthResult(result);
-      if (reason === 'no_authenticator') return { ok: true };
-      return { ok: false, reason };
-    }
+    if (!result) return { ok: false, reason: 'not_found' };
     return { ok: true };
-  } catch {
-    return { ok: false, reason: 'unknown' };
+  } catch (error) {
+    return { ok: false, reason: classifyAuthError(error) };
   }
 }
 
@@ -109,38 +108,32 @@ export type ReadResult =
 // Same device-native prompt as confirmSavedCredentials, fired every time a
 // saved account is used — Face ID / fingerprint / passcode, whatever that
 // phone has set up. Devices with no security configured at all skip straight
-// to "Easy Login" with no prompt (see confirmSavedCredentials above).
+// to "Easy Login" with no prompt (see saveRememberedCredentials above).
 export async function loadCredentialsForAccount(email: string): Promise<ReadResult> {
+  const key = email.toLowerCase().trim();
   try {
-    const result = await LocalAuthentication.authenticateAsync({
-      promptMessage: 'Sign in',
-      disableDeviceFallback: false,
+    const result = await Keychain.getGenericPassword({
+      service: accountKey(key),
+      authenticationPrompt: { title: 'Sign in' },
     });
-    if (!result.success) {
-      const reason = classifyAuthResult(result);
-      if (reason !== 'no_authenticator') return { ok: false, reason };
-    }
+    if (!result) return { ok: false, reason: 'not_found' };
 
-    const stored = await SecureStore.getItemAsync(accountKey(email));
-    if (!stored) return { ok: false, reason: 'not_found' };
-
-    const parsed = JSON.parse(stored) as { email: string; password: string };
-    return { ok: true, email: parsed.email, password: parsed.password };
-  } catch {
-    return { ok: false, reason: 'unknown' };
+    return { ok: true, email: key, password: result.password };
+  } catch (error) {
+    return { ok: false, reason: classifyAuthError(error) };
   }
 }
 
 export async function removeAccount(email: string): Promise<void> {
   const key = email.toLowerCase().trim();
-  await SecureStore.deleteItemAsync(accountKey(key)).catch(() => {});
+  await Keychain.resetGenericPassword({ service: accountKey(key) }).catch(() => {});
   const accounts = await getSavedAccounts();
   await persistAccountsList(accounts.filter(a => a !== key));
 }
 
 export async function clearAllAccounts(): Promise<void> {
   const accounts = await getSavedAccounts();
-  await Promise.all(accounts.map(e => SecureStore.deleteItemAsync(accountKey(e)).catch(() => {})));
+  await Promise.all(accounts.map(e => Keychain.resetGenericPassword({ service: accountKey(e) }).catch(() => {})));
   await AsyncStorage.removeItem(ACCOUNTS_LIST_KEY);
 }
 
@@ -154,28 +147,25 @@ export interface BiometricCapability {
 // Cosmetic probe only — picks the button label ("Sign in with Face ID" vs.
 // "Fingerprint" vs. a generic fallback). It does NOT gate whether the device
 // gets prompted: confirmSavedCredentials/loadCredentialsForAccount always ask
-// the OS directly, which shows Face ID, fingerprint, or the device passcode
-// depending on what that phone actually has configured, and skips the prompt
-// entirely on a device with no security set up at all.
+// the OS directly via the stored item's own accessControl.
 export async function getBiometricCapability(): Promise<BiometricCapability | null> {
   try {
-    const hasHardware = await LocalAuthentication.hasHardwareAsync();
-    if (!hasHardware) return null;
+    const biometryType = await Keychain.getSupportedBiometryType();
+    if (!biometryType) return null;
 
-    const isEnrolled = await LocalAuthentication.isEnrolledAsync();
-    if (!isEnrolled) return null;
-
-    const types = await LocalAuthentication.supportedAuthenticationTypesAsync();
-    if (types.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION)) {
-      return { kind: 'faceId', label: 'Face ID' };
+    switch (biometryType) {
+      case Keychain.BIOMETRY_TYPE.FACE_ID:
+      case Keychain.BIOMETRY_TYPE.FACE:
+        return { kind: 'faceId', label: 'Face ID' };
+      case Keychain.BIOMETRY_TYPE.TOUCH_ID:
+        return { kind: 'fingerprint', label: 'Touch ID' };
+      case Keychain.BIOMETRY_TYPE.FINGERPRINT:
+        return { kind: 'fingerprint', label: 'Fingerprint' };
+      case Keychain.BIOMETRY_TYPE.IRIS:
+        return { kind: 'iris', label: 'Iris' };
+      default:
+        return { kind: 'biometric', label: 'Biometric' };
     }
-    if (types.includes(LocalAuthentication.AuthenticationType.FINGERPRINT)) {
-      return { kind: 'fingerprint', label: 'Fingerprint' };
-    }
-    if (types.includes(LocalAuthentication.AuthenticationType.IRIS)) {
-      return { kind: 'iris', label: 'Iris' };
-    }
-    return { kind: 'biometric', label: 'Biometric' };
   } catch {
     return null;
   }

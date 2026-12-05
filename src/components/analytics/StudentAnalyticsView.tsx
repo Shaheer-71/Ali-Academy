@@ -1,74 +1,52 @@
 // components/StudentAnalyticsView.tsx
-import React, { useState } from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
+// A student's own performance snapshot: a navy "report card" hero (grade
+// gauge + attendance / quiz-completion bars), grade and attendance trends,
+// and a per-subject breakdown. Attendance is month-to-date (weekdays,
+// unmarked = absent); grades / quiz completion are all-time.
+import React from 'react';
+import { View, Text, ScrollView, StyleSheet, Dimensions, Animated } from 'react-native';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useTheme } from '@/src/contexts/ThemeContext';
 import { useStudentAnalytics } from '@/src/hooks/useStudentAnalytics';
-import { User, Award, ClipboardCheck, BookOpen, TrendingUp, TrendingDown, Activity } from 'lucide-react-native';
-import { ErrorModal } from '@/src/components/common/ErrorModal';
+import { useScreenAnimation } from '@/src/utils/animations';
+import { TrendingUp, TrendingDown, Activity, AlertCircle, Award } from 'lucide-react-native';
 import { SkeletonBox } from '@/src/components/common/Skeleton';
+import { TrendChart, GradeRow, RingProgress, StatBar, gradeColor, gradeLetter, analyticsCardShadow } from '@/src/components/analytics/charts';
+import { TextSizes } from '@/src/styles/TextSizes';
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const BODY_PADDING = 20;
+const CARD_PADDING = 16;
+
+const ON_NAVY = '#FFFFFF';
+const ON_NAVY_DIM = 'rgba(255,255,255,0.62)';
+const ON_NAVY_TRACK = 'rgba(255,255,255,0.16)';
+const ON_NAVY_PILL = 'rgba(255,255,255,0.12)';
 
 export const StudentAnalyticsView = () => {
     const { profile } = useAuth();
-    const { colors } = useTheme();
+    const { colors, isDark } = useTheme();
     const { analytics, loading, error } = useStudentAnalytics(profile?.email);
-    const [errorModal, setErrorModal] = useState({
-        visible: false,
-        title: '',
-        message: '',
-    });
+    const screenStyle = useScreenAnimation();
 
-    const showError = (title: string, message: string) => {
-        setErrorModal({ visible: true, title, message });
-    };
-
-    const closeErrorModal = () => {
-        setErrorModal({ visible: false, title: '', message: '' });
-    };
-
-
-
-    const getTrendIcon = (trend: 'up' | 'down' | 'stable') => {
+    const getTrendMeta = (trend: 'up' | 'down' | 'stable') => {
         switch (trend) {
-            case 'up': return <TrendingUp size={16} color="#10B981" />;
-            case 'down': return <TrendingDown size={16} color="#EF4444" />;
-            default: return <Activity size={16} color={colors.textSecondary} />;
+            case 'up': return { icon: TrendingUp, label: 'Improving' };
+            case 'down': return { icon: TrendingDown, label: 'Declining' };
+            default: return { icon: Activity, label: 'Steady' };
         }
     };
-
-    const getTrendColor = (trend: 'up' | 'down' | 'stable') => {
-        switch (trend) {
-            case 'up': return '#10B981';
-            case 'down': return '#EF4444';
-            default: return colors.textSecondary;
-        }
-    };
-
-    const renderProgressBar = (percentage: number, color: string) => (
-        <View style={[styles.progressBarContainer, { backgroundColor: colors.border }]}>
-            <View style={[styles.progressBarFill, { width: `${percentage}%`, backgroundColor: color }]} />
-        </View>
-    );
 
     if (loading) {
         return (
             <View style={[styles.container, { backgroundColor: colors.background }]}>
-                <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
-                    {/* Overview cards */}
-                    <View style={[styles.overviewCards, { marginBottom: 16 }]}>
-                        <SkeletonBox width="31%" height={90} borderRadius={12} />
-                        <SkeletonBox width="31%" height={90} borderRadius={12} />
-                        <SkeletonBox width="31%" height={90} borderRadius={12} />
-                    </View>
-
-                    {/* Trend card */}
-                    <SkeletonBox height={100} borderRadius={12} style={{ marginBottom: 16 }} />
-
-                    {/* Subject Performance */}
-                    <SkeletonBox width={160} height={18} borderRadius={6} style={{ marginBottom: 12 }} />
-                    <SkeletonBox height={70} borderRadius={12} style={{ marginBottom: 8 }} />
-                    <SkeletonBox height={70} borderRadius={12} style={{ marginBottom: 8 }} />
-                    <SkeletonBox height={70} borderRadius={12} />
+                <View style={{ paddingHorizontal: BODY_PADDING, paddingTop: 18 }}>
+                    <SkeletonBox height={288} borderRadius={24} style={{ marginBottom: 22 }} />
+                    <SkeletonBox height={132} borderRadius={20} style={{ marginBottom: 16 }} />
+                    <SkeletonBox height={132} borderRadius={20} style={{ marginBottom: 22 }} />
+                    <SkeletonBox width={120} height={18} borderRadius={6} style={{ marginBottom: 14 }} />
+                    <SkeletonBox height={80} borderRadius={18} style={{ marginBottom: 10 }} />
+                    <SkeletonBox height={80} borderRadius={18} />
                 </View>
             </View>
         );
@@ -77,7 +55,8 @@ export const StudentAnalyticsView = () => {
     if (error) {
         return (
             <View style={styles.errorContainer}>
-                <Text allowFontScaling={false} style={[styles.errorText, { color: colors.text }]}>Error</Text>
+                <AlertCircle size={40} color={colors.textSecondary} style={{ marginBottom: 12 }} />
+                <Text allowFontScaling={false} style={[styles.errorText, { color: colors.text }]}>Something went wrong</Text>
                 <Text allowFontScaling={false} style={[styles.errorSubtext, { color: colors.textSecondary }]}>{error}</Text>
             </View>
         );
@@ -86,140 +65,149 @@ export const StudentAnalyticsView = () => {
     if (!analytics) {
         return (
             <View style={styles.errorContainer}>
-                <Text allowFontScaling={false} style={[styles.errorText, { color: colors.text }]}>No Data</Text>
+                <AlertCircle size={40} color={colors.textSecondary} style={{ marginBottom: 12 }} />
+                <Text allowFontScaling={false} style={[styles.errorText, { color: colors.text }]}>No data yet</Text>
                 <Text allowFontScaling={false} style={[styles.errorSubtext, { color: colors.textSecondary }]}>
-                    No analytics data available
+                    Your performance will show up here once results come in.
                 </Text>
             </View>
         );
     }
 
+    const trend = getTrendMeta(analytics.improvement_trend);
+    const TrendIcon = trend.icon;
+    const chartWidth = SCREEN_WIDTH - BODY_PADDING * 2 - CARD_PADDING * 2;
+    const completionPct = analytics.total_assignments > 0
+        ? Math.round((analytics.assignments_completed / analytics.total_assignments) * 100)
+        : 0;
+    const gradeC = gradeColor(analytics.average_grade, isDark);
+    const gradesForChart = [...analytics.recent_grades].reverse(); // oldest → newest
+    const sortedSubjects = [...analytics.subjects].sort((a, b) => b.grade - a.grade);
+
     return (
-        <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <Animated.View style={[styles.container, screenStyle, { backgroundColor: colors.background }]}>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 44 }}>
+                <View style={styles.content}>
 
-            <ErrorModal
-                visible={errorModal.visible}
-                title={errorModal.title}
-                message={errorModal.message}
-                onClose={closeErrorModal}
-            />
-            {/* Header */}
-            <View style={styles.studentHeaderSection}>
-                <View style={styles.studentHeaderContent}>
-                    {/* <User size={24} color={colors.primary} /> */}
-                    <Text allowFontScaling={false} style={[styles.studentTitle, { color: colors.text }]}>My Performance</Text>
-                </View>
-                <View style={styles.rankContainer}>
-                    <Text allowFontScaling={false} style={[styles.rankNumber, { color: colors.primary }]}>
-                        #{analytics.rank_in_class}
-                    </Text>
-                    <Text allowFontScaling={false} style={[styles.rankLabel, { color: colors.textSecondary }]}>
-                        of {analytics.total_students}
-                    </Text>
-                </View>
-            </View>
+                    {/* ── Navy report-card hero ─────────────────────────────── */}
+                    <View style={[styles.hero, { backgroundColor: colors.primary }, analyticsCardShadow]}>
+                        <Text allowFontScaling={false} style={styles.heroCaption}>MY PERFORMANCE</Text>
 
-            <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
-                {/* Overview Cards */}
-                <View style={styles.overviewContainer}>
-                    <View style={styles.overviewCards}>
-                        <View style={[styles.overviewCard, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
-                            <View style={[styles.overviewIcon, { backgroundColor: '#10B98120' }]}>
-                                <ClipboardCheck size={20} color="#10B981" />
-                            </View>
-                            <Text allowFontScaling={false} style={[styles.overviewValue, { color: colors.text }]}>
-                                {analytics.attendance_rate}%
-                            </Text>
-                            <Text allowFontScaling={false} style={[styles.overviewLabel, { color: colors.textSecondary }]}>
-                                Attendance
-                            </Text>
-                        </View>
-
-                        <View style={[styles.overviewCard, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
-                            <View style={[styles.overviewIcon, { backgroundColor: `${colors.primary}20` }]}>
-                                <Award size={20} color={colors.primary} />
-                            </View>
-                            <Text allowFontScaling={false} style={[styles.overviewValue, { color: colors.text }]}>
-                                {analytics.average_grade}%
-                            </Text>
-                            <Text allowFontScaling={false} style={[styles.overviewLabel, { color: colors.textSecondary }]}>
-                                Avg Grade
-                            </Text>
-                        </View>
-
-                        <View style={[styles.overviewCard, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
-                            <View style={[styles.overviewIcon, { backgroundColor: `${colors.secondary}20` }]}>
-                                <BookOpen size={20} color={colors.secondary} />
-                            </View>
-                            <Text allowFontScaling={false} style={[styles.overviewValue, { color: colors.text }]}>
-                                {analytics.assignments_completed}/{analytics.total_assignments}
-                            </Text>
-                            <Text allowFontScaling={false} style={[styles.overviewLabel, { color: colors.textSecondary }]}>
-                                Quizzes
-                            </Text>
-                        </View>
-                    </View>
-                </View>
-
-                {/* Performance Trend */}
-                <View style={[styles.trendCard, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
-                    <View style={styles.trendHeader}>
-                        <Text allowFontScaling={false} style={[styles.trendTitle, { color: colors.text }]}>Performance Trend</Text>
-                        <View style={styles.trendIndicator}>
-                            {getTrendIcon(analytics.improvement_trend)}
-                            <Text allowFontScaling={false} style={[styles.trendText, { color: getTrendColor(analytics.improvement_trend) }]}>
-                                {analytics.improvement_trend === 'up' ? 'Improving' :
-                                    analytics.improvement_trend === 'down' ? 'Declining' : 'Stable'}
-                            </Text>
-                        </View>
-                    </View>
-                    <View style={styles.recentGrades}>
-                        <Text allowFontScaling={false} style={[styles.recentGradesLabel, { color: colors.textSecondary }]}>
-                            Recent Grades
-                        </Text>
-                        <View style={styles.gradesContainer}>
-                            {analytics.recent_grades.map((grade, index) => (
-                                <View key={index} style={[styles.gradeChip, { backgroundColor: colors.primary }]}>
-                                    <Text allowFontScaling={false} style={styles.gradeChipText}>{grade}%</Text>
+                        <View style={styles.heroRingWrap}>
+                            <RingProgress
+                                size={132}
+                                strokeWidth={11}
+                                progress={analytics.average_grade}
+                                color={colors.secondary}
+                                trackColor="rgba(255,255,255,0.16)"
+                            >
+                                <View style={styles.ringCenter}>
+                                    <Text allowFontScaling={false} style={styles.ringValue}>{analytics.average_grade}%</Text>
+                                    <Text allowFontScaling={false} style={styles.ringLabel}>GRADE {gradeLetter(analytics.average_grade)}</Text>
                                 </View>
-                            ))}
+                            </RingProgress>
+                        </View>
+
+                        <View style={styles.pillRow}>
+                            <View style={styles.pill}>
+                                <TrendIcon size={13} color={analytics.improvement_trend === 'up' ? colors.secondary : ON_NAVY_DIM} />
+                                <Text allowFontScaling={false} style={styles.pillText}>{trend.label}</Text>
+                            </View>
+                            <View style={styles.pill}>
+                                <Award size={13} color={ON_NAVY_DIM} />
+                                <Text allowFontScaling={false} style={styles.pillText}>
+                                    Rank {analytics.rank_in_class} / {analytics.total_students}
+                                </Text>
+                            </View>
+                        </View>
+
+                        <View style={styles.heroDivider} />
+
+                        <View style={styles.heroMetrics}>
+                            <StatBar
+                                label="Attendance · this month" value={`${analytics.attendance_rate}%`} percent={analytics.attendance_rate}
+                                color={ON_NAVY} trackColor={ON_NAVY_TRACK}
+                                labelColor={ON_NAVY_DIM} valueColor={ON_NAVY}
+                            />
+                            <StatBar
+                                label="Quiz completion"
+                                value={`${analytics.assignments_completed}/${analytics.total_assignments}`}
+                                percent={completionPct}
+                                color={ON_NAVY} trackColor={ON_NAVY_TRACK}
+                                labelColor={ON_NAVY_DIM} valueColor={ON_NAVY}
+                            />
                         </View>
                     </View>
-                </View>
 
-                {/* Subject Performance */}
-                <View style={styles.section}>
-                    <Text allowFontScaling={false} style={[styles.sectionTitle, { color: colors.text }]}>Subject Performance</Text>
-                    {analytics.subjects.map((subject, index) => (
-                        <View key={index} style={[styles.subjectCard, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
-                            <View style={styles.subjectHeader}>
-                                <Text allowFontScaling={false} style={[styles.subjectName, { color: colors.text }]}>
-                                    {subject.name}
-                                </Text>
-                                <Text allowFontScaling={false} style={[styles.subjectGrade, { color: colors.primary }]}>
-                                    {subject.grade}%
-                                </Text>
+                    {/* ── Grade trend ──────────────────────────────────────── */}
+                    <View style={[styles.chartCard, { backgroundColor: colors.cardBackground, borderColor: colors.border }, analyticsCardShadow]}>
+                        <View style={styles.chartHeader}>
+                            <View style={styles.chartTitleWrap}>
+                                <View style={[styles.accent, { backgroundColor: gradeC }]} />
+                                <Text allowFontScaling={false} style={[styles.chartTitle, { color: colors.text }]}>Grade trend</Text>
                             </View>
-                            <View style={styles.subjectMetrics}>
-                                <Text allowFontScaling={false} style={[styles.assignmentCount, { color: colors.textSecondary }]}>
-                                    {subject.assignments_completed}/{subject.total_assignments} quizzes completed
-                                </Text>
-                                {renderProgressBar(
-                                    (subject.assignments_completed / subject.total_assignments) * 100,
-                                    colors.secondary
-                                )}
-                            </View>
+                            {gradesForChart.length > 0 && (
+                                <View style={styles.trendBadge}>
+                                    <TrendIcon size={12} color={analytics.improvement_trend === 'up' ? colors.primary : colors.textSecondary} />
+                                    <Text allowFontScaling={false} style={[styles.trendBadgeText, { color: analytics.improvement_trend === 'up' ? colors.primary : colors.textSecondary }]}>{trend.label}</Text>
+                                </View>
+                            )}
                         </View>
-                    ))}
+                        {gradesForChart.length > 0 ? (
+                            <TrendChart data={gradesForChart} width={chartWidth} height={96} color={gradeC} gridColor={colors.border} />
+                        ) : (
+                            <Text allowFontScaling={false} style={[styles.emptyText, { color: colors.textSecondary }]}>No quiz results yet</Text>
+                        )}
+                    </View>
+
+                    {/* ── Attendance trend ─────────────────────────────────── */}
+                    <View style={[styles.chartCard, { backgroundColor: colors.cardBackground, borderColor: colors.border }, analyticsCardShadow]}>
+                        <View style={[styles.chartTitleWrap, styles.chartTitleSpaced]}>
+                            <View style={[styles.accent, { backgroundColor: colors.secondary }]} />
+                            <Text allowFontScaling={false} style={[styles.chartTitle, { color: colors.text }]}>Attendance</Text>
+                            <Text allowFontScaling={false} style={[styles.chartTitleMeta, { color: colors.textSecondary }]}>last 8 weeks</Text>
+                        </View>
+                        {analytics.attendance_trend.some(v => v > 0) ? (
+                            <TrendChart data={analytics.attendance_trend} width={chartWidth} height={96} color={colors.secondary} gridColor={colors.border} />
+                        ) : (
+                            <Text allowFontScaling={false} style={[styles.emptyText, { color: colors.textSecondary }]}>Not enough attendance data yet</Text>
+                        )}
+                    </View>
+
+                    {/* ── Subjects ─────────────────────────────────────────── */}
+                    <View style={styles.sectionHeaderRow}>
+                        <View style={styles.chartTitleWrap}>
+                            <View style={[styles.accent, { backgroundColor: colors.primary }]} />
+                            <Text allowFontScaling={false} style={[styles.sectionTitle, { color: colors.text }]}>Subjects</Text>
+                        </View>
+                        <Text allowFontScaling={false} style={[styles.sectionCount, { color: colors.textSecondary }]}>
+                            {sortedSubjects.length} subject{sortedSubjects.length === 1 ? '' : 's'}
+                        </Text>
+                    </View>
+
+                    {sortedSubjects.length === 0 ? (
+                        <Text allowFontScaling={false} style={[styles.emptyText, { color: colors.textSecondary }]}>
+                            No subject data yet.
+                        </Text>
+                    ) : (
+                        sortedSubjects.map((subject, index) => (
+                            <GradeRow
+                                key={index}
+                                title={subject.name}
+                                subtitle={`${subject.assignments_completed}/${subject.total_assignments} quizzes done`}
+                                grade={subject.grade}
+                                bg={colors.cardBackground}
+                                borderColor={colors.border}
+                                titleColor={colors.text}
+                                subtitleColor={colors.textSecondary}
+                            />
+                        ))
+                    )}
                 </View>
             </ScrollView>
-        </View>
+        </Animated.View>
     );
 };
-
-
-
-import { TextSizes } from '@/src/styles/TextSizes';
 
 const styles = StyleSheet.create({
     container: {
@@ -229,10 +217,10 @@ const styles = StyleSheet.create({
         flex: 1,
         alignItems: 'center',
         justifyContent: 'center',
-        paddingHorizontal: 16,
+        paddingHorizontal: 32,
     },
     errorText: {
-        fontSize: TextSizes.header,
+        fontSize: TextSizes.header + 2,
         fontFamily: 'Inter-SemiBold',
         marginBottom: 4,
     },
@@ -240,354 +228,141 @@ const styles = StyleSheet.create({
         fontSize: TextSizes.normal,
         fontFamily: 'Inter-Regular',
         textAlign: 'center',
+        lineHeight: 18,
     },
-    studentHeaderSection: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
+    content: {
+        paddingHorizontal: BODY_PADDING,
+        paddingTop: 18,
+    },
+    // ── Hero ───────────────────────────────────────────────────────
+    hero: {
+        borderRadius: 24,
+        paddingHorizontal: 20,
+        paddingTop: 18,
+        paddingBottom: 20,
         alignItems: 'center',
-        paddingHorizontal: 16,
-        paddingTop: 12,
-        paddingBottom: 12,
+        marginBottom: 22,
     },
-    studentHeaderContent: {
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-    studentTitle: {
-        fontSize: TextSizes.sectionTitle,
+    heroCaption: {
+        fontSize: TextSizes.tiny,
         fontFamily: 'Inter-SemiBold',
-        marginLeft: 8,
+        letterSpacing: 0.8,
+        color: 'rgba(255,255,255,0.55)',
     },
-    rankContainer: {
+    heroRingWrap: {
+        marginTop: 16,
+        marginBottom: 14,
+    },
+    ringCenter: {
         alignItems: 'center',
     },
-    rankNumber: {
-        fontSize: TextSizes.xlarge,
+    ringValue: {
+        fontSize: 30,
         fontFamily: 'Inter-Bold',
+        letterSpacing: -0.8,
+        color: '#FFFFFF',
     },
-    rankLabel: {
-        fontSize: TextSizes.statLabel,
-        fontFamily: 'Inter-Medium',
+    ringLabel: {
+        fontSize: TextSizes.tiny,
+        fontFamily: 'Inter-Bold',
+        letterSpacing: 0.6,
+        color: 'rgba(255,255,255,0.7)',
+        marginTop: 2,
     },
-    scrollView: {
-        flex: 1,
-        paddingHorizontal: 16,
-    },
-    overviewContainer: {
-        marginBottom: 16,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    overviewCards: {
+    pillRow: {
         flexDirection: 'row',
         gap: 8,
+        marginBottom: 18,
     },
-    overviewCard: {
-        width: "31%",
-        borderRadius: 12,
-        padding: 12,
+    pill: {
+        flexDirection: 'row',
         alignItems: 'center',
-        borderWidth: 1,
+        gap: 5,
+        backgroundColor: ON_NAVY_PILL,
+        borderRadius: 999,
+        paddingHorizontal: 11,
+        paddingVertical: 6,
     },
-    overviewIcon: {
-        width: 36,
-        height: 36,
-        borderRadius: 10,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: 8,
-    },
-    overviewValue: {
-        fontSize: TextSizes.statValue,
+    pillText: {
+        fontSize: TextSizes.tiny + 1,
         fontFamily: 'Inter-SemiBold',
-        marginBottom: 2,
+        color: '#FFFFFF',
+        letterSpacing: 0.2,
     },
-    overviewLabel: {
-        fontSize: TextSizes.statLabel,
-        fontFamily: 'Inter-Regular',
-        textAlign: 'center',
-    },
-    trendCard: {
-        borderRadius: 12,
-        padding: 16,
+    heroDivider: {
+        height: 1,
+        alignSelf: 'stretch',
+        backgroundColor: 'rgba(255,255,255,0.14)',
         marginBottom: 16,
-        borderWidth: 1,
     },
-    trendHeader: {
+    heroMetrics: {
+        alignSelf: 'stretch',
+        gap: 14,
+    },
+    // ── Chart card ─────────────────────────────────────────────────
+    chartCard: {
+        borderRadius: 20,
+        borderWidth: 1,
+        padding: CARD_PADDING,
+        marginBottom: 16,
+    },
+    chartHeader: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        marginBottom: 12,
+        marginBottom: 14,
     },
-    trendTitle: {
-        fontSize: TextSizes.sectionTitle,
-        fontFamily: 'Inter-SemiBold',
-    },
-    trendIndicator: {
+    chartTitleWrap: {
         flexDirection: 'row',
         alignItems: 'center',
+        gap: 8,
     },
-    trendText: {
-        fontSize: TextSizes.filterLabel,
+    chartTitleSpaced: {
+        marginBottom: 14,
+    },
+    accent: {
+        width: 3,
+        height: 15,
+        borderRadius: 2,
+    },
+    chartTitle: {
+        fontSize: TextSizes.header + 1,
+        fontFamily: 'Inter-Bold',
+        letterSpacing: -0.2,
+    },
+    chartTitleMeta: {
+        fontSize: TextSizes.tiny + 1,
         fontFamily: 'Inter-Medium',
-        marginLeft: 4,
     },
-    recentGrades: {
-        marginTop: 8,
-    },
-    recentGradesLabel: {
-        fontSize: TextSizes.filterLabel,
-        fontFamily: 'Inter-Medium',
-        marginBottom: 6,
-    },
-    gradesContainer: {
+    trendBadge: {
         flexDirection: 'row',
-        gap: 6,
+        alignItems: 'center',
+        gap: 4,
     },
-    gradeChip: {
-        paddingHorizontal: 8,
-        paddingVertical: 4,
-        borderRadius: 8,
+    trendBadgeText: {
+        fontSize: TextSizes.tiny + 1,
+        fontFamily: 'Inter-SemiBold',
     },
-    gradeChipText: {
-        fontSize: TextSizes.filterLabel,
-        fontFamily: 'Inter-Medium',
-        color: '#ffffff',
-    },
-    section: {
-        marginBottom: 24,
+    // ── Section header ─────────────────────────────────────────────
+    sectionHeaderRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginTop: 6,
+        marginBottom: 12,
     },
     sectionTitle: {
-        fontSize: TextSizes.sectionTitle,
-        fontFamily: 'Inter-SemiBold',
-        marginBottom: 12,
-    },
-    subjectCard: {
-        borderRadius: 12,
-        padding: 12,
-        marginBottom: 8,
-        borderWidth: 1,
-    },
-    subjectHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 8,
-    },
-    subjectName: {
-        fontSize: TextSizes.bannerTitle,
-        fontFamily: 'Inter-SemiBold',
-    },
-    subjectGrade: {
-        fontSize: TextSizes.statValue,
+        fontSize: 19,
         fontFamily: 'Inter-Bold',
+        letterSpacing: -0.3,
     },
-    subjectMetrics: {
-        gap: 6,
-    },
-    assignmentCount: {
+    sectionCount: {
         fontSize: TextSizes.filterLabel,
+        fontFamily: 'Inter-Medium',
+    },
+    emptyText: {
+        fontSize: TextSizes.medium,
         fontFamily: 'Inter-Regular',
-        marginBottom: 4,
-    },
-    progressBarContainer: {
-        height: 6,
-        borderRadius: 3,
-        overflow: 'hidden',
-    },
-    progressBarFill: {
-        height: '100%',
-        borderRadius: 3,
+        paddingVertical: 8,
     },
 });
-
-
-// const styles = StyleSheet.create({
-//     container: {
-//         flex: 1,
-//     },
-//     loadingContainer: {
-//         flex: 1,
-//         alignItems: 'center',
-//         justifyContent: 'center',
-//         paddingHorizontal: 24,
-//     },
-//     loadingText: {
-//         fontSize: 16,
-//         fontFamily: 'Inter-Regular',
-//     },
-//     errorContainer: {
-//         flex: 1,
-//         alignItems: 'center',
-//         justifyContent: 'center',
-//         paddingHorizontal: 24,
-//     },
-//     errorText: {
-//         fontSize: 24,
-//         fontFamily: 'Inter-SemiBold',
-//         marginBottom: 8,
-//     },
-//     errorSubtext: {
-//         fontSize: 16,
-//         fontFamily: 'Inter-Regular',
-//         textAlign: 'center',
-//     },
-//     studentHeaderSection: {
-//         flexDirection: 'row',
-//         justifyContent: 'space-between',
-//         alignItems: 'center',
-//         paddingHorizontal: 24,
-//         paddingTop: 16,
-//         paddingBottom: 20,
-//     },
-//     studentHeaderContent: {
-//         flexDirection: 'row',
-//         alignItems: 'center',
-//     },
-//     studentTitle: {
-//         fontSize: 20,
-//         fontFamily: 'Inter-SemiBold',
-//         marginLeft: 12,
-//     },
-//     rankContainer: {
-//         alignItems: 'center',
-//     },
-//     rankNumber: {
-//         fontSize: 28,
-//         fontFamily: 'Inter-Bold',
-//     },
-//     rankLabel: {
-//         fontSize: 12,
-//         fontFamily: 'Inter-Medium',
-//     },
-//     scrollView: {
-//         flex: 1,
-//         paddingHorizontal: 24,
-//     },
-//     overviewContainer: {
-//         marginBottom: 24,
-//         alignItems: "center",
-//         justifyContent: "center",
-//     },
-//     overviewCards: {
-//         flexDirection: 'row',
-//         gap: 12,
-//     },
-//     overviewCard: {
-//         width: "31%",
-//         borderRadius: 16,
-//         padding: 16,
-//         alignItems: 'center',
-//         borderWidth: 1,
-//     },
-//     overviewIcon: {
-//         width: 48,
-//         height: 48,
-//         borderRadius: 12,
-//         alignItems: 'center',
-//         justifyContent: 'center',
-//         marginBottom: 12,
-//     },
-//     overviewValue: {
-//         fontSize: 24,
-//         fontFamily: 'Inter-SemiBold',
-//         marginBottom: 4,
-//     },
-//     overviewLabel: {
-//         fontSize: 12,
-//         fontFamily: 'Inter-Regular',
-//         textAlign: 'center',
-//     },
-//     trendCard: {
-//         borderRadius: 16,
-//         padding: 20,
-//         marginBottom: 24,
-//         borderWidth: 1,
-//     },
-//     trendHeader: {
-//         flexDirection: 'row',
-//         justifyContent: 'space-between',
-//         alignItems: 'center',
-//         marginBottom: 16,
-//     },
-//     trendTitle: {
-//         fontSize: 18,
-//         fontFamily: 'Inter-SemiBold',
-//     },
-//     trendIndicator: {
-//         flexDirection: 'row',
-//         alignItems: 'center',
-//     },
-//     trendText: {
-//         fontSize: 14,
-//         fontFamily: 'Inter-Medium',
-//         marginLeft: 6,
-//     },
-//     recentGrades: {
-//         marginTop: 12,
-//     },
-//     recentGradesLabel: {
-//         fontSize: 14,
-//         fontFamily: 'Inter-Medium',
-//         marginBottom: 8,
-//     },
-//     gradesContainer: {
-//         flexDirection: 'row',
-//         gap: 8,
-//     },
-//     gradeChip: {
-//         paddingHorizontal: 12,
-//         paddingVertical: 6,
-//         borderRadius: 12,
-//     },
-//     gradeChipText: {
-//         fontSize: 12,
-//         fontFamily: 'Inter-Medium',
-//         color: '#ffffff',
-//     },
-//     section: {
-//         marginBottom: 32,
-//     },
-//     sectionTitle: {
-//         fontSize: 20,
-//         fontFamily: 'Inter-SemiBold',
-//         marginBottom: 16,
-//     },
-//     subjectCard: {
-//         borderRadius: 12,
-//         padding: 16,
-//         marginBottom: 12,
-//         borderWidth: 1,
-//     },
-//     subjectHeader: {
-//         flexDirection: 'row',
-//         justifyContent: 'space-between',
-//         alignItems: 'center',
-//         marginBottom: 12,
-//     },
-//     subjectName: {
-//         fontSize: 16,
-//         fontFamily: 'Inter-SemiBold',
-//     },
-//     subjectGrade: {
-//         fontSize: 18,
-//         fontFamily: 'Inter-Bold',
-//     },
-//     subjectMetrics: {
-//         gap: 8,
-//     },
-//     assignmentCount: {
-//         fontSize: 14,
-//         fontFamily: 'Inter-Regular',
-//         marginBottom: 6,
-//     },
-//     progressBarContainer: {
-//         height: 8,
-//         borderRadius: 4,
-//         overflow: 'hidden',
-//     },
-//     progressBarFill: {
-//         height: '100%',
-//         borderRadius: 4,
-//     },
-// });

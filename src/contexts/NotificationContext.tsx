@@ -3,16 +3,12 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { Platform, AppState } from 'react-native';
 import { supabase } from '@/src/lib/supabase';
 import { Notification } from '@/src/types/notification';
-import * as Notifications from 'expo-notifications';
+import notifee from '@notifee/react-native';
+import { ensureDefaultChannel, subscribeToForegroundMessages } from '@/src/lib/notifications';
 
 // Android notification channel
 if (Platform.OS === 'android') {
-  Notifications.setNotificationChannelAsync('default', {
-    name: 'Default',
-    importance: Notifications.AndroidImportance.MAX,
-    vibrationPattern: [0, 250, 250, 250],
-    lightColor: '#b6d509',
-  });
+  ensureDefaultChannel();
 }
 
 interface NotificationContextType {
@@ -128,16 +124,12 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       setNotifications(prev => prev.some(n => n.id === newNotif.id) ? prev : [newNotif, ...prev]);
 
       // Show local notification banner while the app is open
-      await Notifications.scheduleNotificationAsync({
-        content: {
-          title: data.title,
-          body: data.message,
-          data: { notificationId: data.id, type: data.type },
-          sound: true,
-        },
-        trigger: Platform.OS === 'android'
-          ? { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 1, channelId: 'default' }
-          : { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 1 },
+      await notifee.displayNotification({
+        title: data.title,
+        body: data.message,
+        data: { notificationId: data.id, type: data.type },
+        android: { channelId: await ensureDefaultChannel(), sound: 'default' },
+        ios: { sound: 'default' },
       });
     } catch {
       // If we can't fetch the notification details, fall back to a full refetch
@@ -233,10 +225,10 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   // ── Refresh when a push notification arrives in the foreground ────────────
   useEffect(() => {
-    const sub = Notifications.addNotificationReceivedListener(() => {
+    const unsubscribe = subscribeToForegroundMessages(() => {
       fetchNotifications();
     });
-    return () => sub.remove();
+    return unsubscribe;
   }, [fetchNotifications]);
 
   // ── Refresh when app comes back to foreground ─────────────────────────────

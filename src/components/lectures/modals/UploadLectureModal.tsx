@@ -16,7 +16,7 @@ import {
 const SHEET_HEIGHT = Dimensions.get('window').height * 0.75;
 
 import { X, Upload, ChevronRight, Check } from 'lucide-react-native';
-import * as DocumentPicker from 'expo-document-picker';
+import * as DocumentPicker from '@/src/compat/document-picker';
 import { useTheme } from '@/src/contexts/ThemeContext';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { lectureService } from '@/src/services/lecture.service';

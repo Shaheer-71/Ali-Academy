@@ -8,8 +8,8 @@ import {
   Text,
   Easing,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import Constants from 'expo-constants';
+import { LinearGradient } from '@/src/compat/linear-gradient';
+import Constants from '@/src/compat/constants';
 
 interface Props {
   visible: boolean;
@@ -277,14 +277,14 @@ const styles = StyleSheet.create({
     height: 3,
     borderRadius: 1.5,
     marginTop: 12,
-    backgroundColor: 'rgba(31,63,74,0.1)',
+    backgroundColor: 'rgba(13,44,76,0.1)',
     overflow: 'hidden',
   },
   loaderFill: {
     width: LOADER_FILL_W,
     height: 3,
     borderRadius: 1.5,
-    backgroundColor: '#A4C400',
+    backgroundColor: '#7FB8D9',
   },
   orbit: {
     position: 'absolute',
@@ -300,10 +300,10 @@ const styles = StyleSheet.create({
     width: 190,
     height: 320,
     borderRadius: 160,
-    borderColor: 'rgba(31,63,74,0.14)',
+    borderColor: 'rgba(13,44,76,0.14)',
   },
   logoWrap: {
-    shadowColor: '#1F3F4A',
+    shadowColor: '#0D2C4C',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.14,
     shadowRadius: 10,
@@ -316,13 +316,13 @@ const styles = StyleSheet.create({
   welcomeTitle: {
     fontSize: 38,
     fontFamily: 'Inter-SemiBold',
-    color: '#A4C400',
+    color: '#7FB8D9',
     letterSpacing: -0.5,
   },
   welcomeSubtitle: {
     fontSize: 16,
     fontFamily: 'Inter-Medium',
-    color: '#1F3F4A',
+    color: '#0D2C4C',
     letterSpacing: 0.3,
     marginTop: 2,
     opacity: 0.85,
@@ -332,10 +332,10 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
     paddingHorizontal: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(31,63,74,0.035)',
+    backgroundColor: 'rgba(13,44,76,0.035)',
     borderWidth: 1,
-    borderColor: 'rgba(31,63,74,0.08)',
-    shadowColor: '#1F3F4A',
+    borderColor: 'rgba(13,44,76,0.08)',
+    shadowColor: '#0D2C4C',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.05,
     shadowRadius: 10,
@@ -344,14 +344,14 @@ const styles = StyleSheet.create({
   bylineEyebrow: {
     fontSize: 10,
     fontFamily: 'Inter-SemiBold',
-    color: '#A4C400',
+    color: '#7FB8D9',
     letterSpacing: 2,
     textTransform: 'uppercase',
   },
   bylineText: {
     fontSize: 15,
     fontFamily: 'Inter-SemiBold',
-    color: '#1F3F4A',
+    color: '#0D2C4C',
     letterSpacing: 0.2,
     marginTop: 4,
     textAlign: 'center',
@@ -376,7 +376,7 @@ const styles = StyleSheet.create({
   tagTextAccent: {
     fontFamily: 'Inter-SemiBold',
     fontStyle: 'italic',
-    color: '#1F3F4A',
+    color: '#0D2C4C',
   },
   footer: {
     alignItems: 'center',
@@ -401,7 +401,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   footerBrand: {
-    color: '#1F3F4A',
+    color: '#0D2C4C',
     opacity: 1,
   },
 });

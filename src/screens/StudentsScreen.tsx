@@ -660,7 +660,7 @@ export default function StudentsScreen() {
 
     return (
         <>
-            <TopSection onFilterPress={openFilter} isFiltered={isFiltered} />
+            <TopSection onFilterPress={openFilter} isFiltered={isFiltered} showNotifications={false} />
 
             {/* Filter Bottom Sheet */}
             <Modal visible={filterVisible} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setFilterVisible(false)}>

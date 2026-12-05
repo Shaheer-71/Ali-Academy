@@ -434,7 +434,7 @@ export default function ExamsScreen() {
   // ── Render ───────────────────────────────────────────────────────────────────
   return (
     <Animated.View style={[s.container, { backgroundColor: colors.background }, screenStyle]}>
-      <TopSections onFilterPress={() => setFilterVisible(true)} isFiltered={isFiltered} />
+      <TopSections onFilterPress={() => setFilterVisible(true)} isFiltered={isFiltered} showNotifications={false} />
       <SafeAreaView style={[s.screenBody, { backgroundColor: colors.background }]} edges={['left', 'right', 'bottom']}>
 
         <ErrorModal

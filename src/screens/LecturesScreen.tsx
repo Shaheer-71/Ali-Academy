@@ -456,6 +456,7 @@ export default function LecturesScreen() {
       <TopSections
         onFilterPress={() => setFilterVisible(true)}
         isFiltered={isFiltered}
+        showNotifications={false}
       />
       <SafeAreaView style={[s.screenBody, { backgroundColor: colors.background }]} edges={['left', 'right', 'bottom']}>
         <ErrorModal
