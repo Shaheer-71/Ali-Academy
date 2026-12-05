@@ -9,8 +9,23 @@ export const navigationRef = createNavigationContainerRef();
 
 // Root-stack screens that live outside the (auth)/(student)/(teacher) groups,
 // keyed by their original expo-router leaf path.
-const ROOT_SCREENS: Record<string, string> = {
+// Every root-stack screen (RootNavigator.tsx) the app reaches by an old path
+// must be listed here, or navigation fails with "not handled by any navigator".
+export const ROOT_SCREENS: Record<string, string> = {
+  'fee': 'Fee',
   'fee-status': 'FeeStatus',
+  'notifications': 'Notifications',
+  'activate-users': 'ActivateUsers',
+  'change-password': 'ChangePassword',
+};
+
+// Reverse lookup (root screen name -> original path name), plus the root
+// screens that share a name with a tab screen.
+export const ROOT_SCREEN_KEYS: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(ROOT_SCREENS).map(([path, name]) => [name, path])),
+  Settings: 'settings',
+  Students: 'students',
+  Profile: 'profile',
 };
 
 // Nested-group navigators, keyed by the expo-router group folder name.

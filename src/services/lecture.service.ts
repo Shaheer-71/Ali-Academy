@@ -3,6 +3,8 @@ import { supabase } from '@/src/lib/supabase';
 import { uploadToCloudinary } from '@/src/lib/cloudinary';
 import { Lecture, LectureFormData } from '@/src/types/lectures';
 import { Linking } from 'react-native';
+import RNFS from 'react-native-fs';
+import { viewDocument } from '@react-native-documents/viewer';
 import * as FileSystem from '@/src/compat/file-system';
 import * as Sharing from '@/src/compat/sharing';
 import { sendPushNotification } from '../lib/notifications';
@@ -332,7 +334,7 @@ class LectureService {
      */
     async uploadLecture(formData: LectureFormData, uploaderId: string) {
         try {
-            const fileUrl = formData.file ? await uploadToCloudinary(formData.file) : null;
+            const fileUrl = formData.file ? (await uploadToCloudinary(formData.file)).secure_url : null;
 
             const { data: lecture, error } = await supabase
                 .from('lectures')
@@ -520,9 +522,40 @@ class LectureService {
         }
     }
 
+    /**
+     * Download the attachment to the cache and hand it to the device's own viewer
+     * (PDF viewer, Docs, etc.). Opening the remote URL directly sends it to the
+     * browser, which on Android just downloads PDFs instead of showing them.
+     */
     async viewLecture(lecture: Lecture, userId: string) {
         await this.trackInteraction(lecture.id, userId, 'view');
-        await Linking.openURL(lecture.file_url);
+
+        const url = lecture.file_url;
+        const urlName = decodeURIComponent(url.split('?')[0].split('/').pop() || '');
+        const fileName = (lecture.file_name || urlName || `${lecture.id}.pdf`).replace(/[^\w.\-]+/g, '_');
+        const dir = `${RNFS.CachesDirectoryPath}/lectures`;
+        const localPath = `${dir}/${lecture.id}-${fileName}`;
+
+        if (!(await RNFS.exists(localPath))) {
+            await RNFS.mkdir(dir);
+            const result = await RNFS.downloadFile({ fromUrl: url, toFile: localPath }).promise;
+            if (result.statusCode < 200 || result.statusCode >= 300) {
+                await RNFS.unlink(localPath).catch(() => {});
+                throw new Error(`Download failed (HTTP ${result.statusCode})`);
+            }
+        }
+
+        try {
+            await viewDocument({
+                uri: `file://${localPath}`,
+                mimeType: lecture.file_type || guessMimeType(fileName),
+                headerTitle: lecture.title,
+            });
+        } catch (error) {
+            // No app installed that can open this file type: fall back to the browser.
+            console.warn('No viewer app for attachment, opening in browser:', error);
+            await Linking.openURL(url);
+        }
     }
 
     async openYouTubeLink(youtubeLink: string) {
@@ -531,12 +564,11 @@ class LectureService {
             if (!url.startsWith('http://') && !url.startsWith('https://')) {
                 url = 'https://' + url;
             }
-            const canOpen = await Linking.canOpenURL(url);
-            if (canOpen) {
-                await Linking.openURL(url);
-            } else {
+            if (!/^https?:\/\/[^\s/]+\.[^\s]+$/i.test(url)) {
                 throw new Error('Invalid YouTube URL');
             }
+            // Open directly: canOpenURL gives false negatives on Android 11+ (package visibility).
+            await Linking.openURL(url);
         } catch (error) {
             console.warn('Error opening YouTube link:', error);
             throw error;
@@ -598,10 +630,48 @@ class LectureService {
 
         return lectures.map(lecture => ({
             ...lecture,
+            file_url: normalizeFileUrl(lecture.file_url) as string,
             has_viewed: viewMap.has(lecture.id),
             has_downloaded: downloadMap.has(lecture.id),
         }));
     }
+}
+
+/**
+ * Older uploads stored the whole Cloudinary response as a JSON string
+ * ('{"secure_url":"https://...","public_id":...}') instead of the URL itself.
+ * Return the plain URL either way.
+ */
+function normalizeFileUrl(value: unknown): string | null {
+    if (!value) return null;
+    if (typeof value === 'object') return (value as any).secure_url ?? null;
+    const str = String(value).trim();
+    if (str.startsWith('{')) {
+        try {
+            return JSON.parse(str).secure_url ?? null;
+        } catch {
+            return str;
+        }
+    }
+    return str;
+}
+
+function guessMimeType(fileName: string): string | undefined {
+    const ext = fileName.split('.').pop()?.toLowerCase();
+    const types: Record<string, string> = {
+        pdf: 'application/pdf',
+        doc: 'application/msword',
+        docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        ppt: 'application/vnd.ms-powerpoint',
+        pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        xls: 'application/vnd.ms-excel',
+        xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        jpg: 'image/jpeg',
+        jpeg: 'image/jpeg',
+        png: 'image/png',
+        txt: 'text/plain',
+    };
+    return ext ? types[ext] : undefined;
 }
 
 export const lectureService = new LectureService();

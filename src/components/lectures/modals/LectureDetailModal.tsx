@@ -9,6 +9,8 @@ const SHEET_HEIGHT = Dimensions.get('window').height * 0.6;
 import { X, Calendar, Users, User, FileText, BookOpen, Download, Youtube } from 'lucide-react-native';
 import { TextSizes } from '@/src/styles/TextSizes';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAuth } from '@/src/contexts/AuthContext';
+import { lectureService } from '@/src/services/lecture.service';
 
 export const LectureDetailModal = ({
     visible,
@@ -24,12 +26,13 @@ export const LectureDetailModal = ({
     formatDate: (date: string) => string;
 }) => {
     const { bottom: bottomInset } = useSafeAreaInsets();
+    const { profile } = useAuth();
 
     if (!lecture) return null;
 
     const handleOpenAttachment = () => {
-        if (lecture.file_url) {
-            Linking.openURL(lecture.file_url).catch(err =>
+        if (lecture.file_url && profile) {
+            lectureService.viewLecture(lecture, profile.id).catch(err =>
                 console.warn('Failed to open attachment:', err)
             );
         }

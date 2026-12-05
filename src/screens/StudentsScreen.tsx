@@ -52,6 +52,7 @@ import {
 import { ErrorModal } from '@/src/components/common/ErrorModal';
 import { RefreshControl } from 'react-native';
 import { SkeletonBox } from '@/src/components/common/Skeleton';
+import { studentEmailFromRollNumber } from '@/src/constants/studentEmail';
 
 
 
@@ -457,7 +458,8 @@ export default function StudentsScreen() {
                     full_name: newStudent.full_name.trim(),
                     contact_number: newStudent.phone_number.trim() || null,
                 })
-                .eq('email', `${editingStudent.roll_number.toLowerCase()}@aliacademy.com`);
+                // Use the stored email: students created before a domain change keep their old one.
+                .eq('email', editingStudent.email || studentEmailFromRollNumber(editingStudent.roll_number));
 
             // 3. Smart subject enrollment update — no hard deletes
             const { data: existingEnrollments } = await supabase
@@ -905,7 +907,7 @@ export default function StudentsScreen() {
                                             <Text allowFontScaling={false} style={[styles.helpText, { color: colors.textSecondary }]}>
                                                 {editingStudent
                                                     ? 'Roll number cannot be changed'
-                                                    : `Email: ${newStudent.roll_number.toLowerCase() || 'rollno'}@aliacademy.com`}
+                                                    : `Email: ${studentEmailFromRollNumber(newStudent.roll_number || 'rollno')}`}
                                             </Text>
                                         </View>
 
@@ -1196,7 +1198,7 @@ export default function StudentsScreen() {
                                         {!editingStudent && (
                                             <View style={[modalForm.infoBox, { backgroundColor: colors.cardBackground }]}>
                                                 <Text allowFontScaling={false} style={[modalForm.infoText, { color: colors.textSecondary }]}>
-                                                    Email: {newStudent.roll_number.toLowerCase() || 'rollno'}@aliacademy.com — student will use this to register and set their password.
+                                                    Email: {studentEmailFromRollNumber(newStudent.roll_number || 'rollno')} — student will use this to register and set their password.
                                                 </Text>
                                             </View>
                                         )}

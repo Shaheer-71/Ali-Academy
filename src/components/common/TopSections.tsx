@@ -17,7 +17,7 @@ import { StatusBar } from '@/src/compat/status-bar';
 
 const { height: WINDOW_HEIGHT } = Dimensions.get('window');
 import { useRoute } from '@react-navigation/native';
-import { useRouter } from '@/src/navigation/router';
+import { useRouter, ROOT_SCREEN_KEYS } from '@/src/navigation/router';
 import { Bell, X, CheckCheck, Trash2, SlidersHorizontal, Briefcase, ChevronLeft } from 'lucide-react-native';
 import { useTheme } from '@/src/contexts/ThemeContext';
 import { useAuth } from '@/src/contexts/AuthContext';
@@ -53,12 +53,15 @@ export default function TopSection({ showNotifications = true, onFilterPress, is
     const [filter, setFilter] = useState<'all' | 'unread'>('all');
     const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
 
-    const screenName = route.name.charAt(0).toUpperCase() + route.name.slice(1);
+    // Root-stack screens are PascalCase ('FeeStatus'); map them back to the
+    // original path names ('fee-status') that the titles/subtitles below use.
+    const routeKey = ROOT_SCREEN_KEYS[route.name] ?? route.name;
+    const screenName = routeKey.charAt(0).toUpperCase() + routeKey.slice(1);
 
-    const inSettings = route.name === 'settings';
-    const inFee = route.name === 'fee';
-    const isHome = route.name === 'index';
-    const isProfile = route.name === 'profile';
+    const inSettings = routeKey === 'settings';
+    const inFee = routeKey === 'fee';
+    const isHome = routeKey === 'index';
+    const isProfile = routeKey === 'profile';
     const isPrimaryHeader = isHome || isProfile || inSettings;
 
     const primaryTitle = isProfile ? 'Profile' : 'Settings';
@@ -78,7 +81,7 @@ export default function TopSection({ showNotifications = true, onFilterPress, is
         'change-password': 'Update your account password',
         'activate-users': 'Reactivate deactivated accounts',
     };
-    const commonSubtitle = commonSubtitles[route.name] || 'Overview and details';
+    const commonSubtitle = commonSubtitles[routeKey] || 'Overview and details';
 
     const getGreeting = () => {
         const hour = new Date().getHours();

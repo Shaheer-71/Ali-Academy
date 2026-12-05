@@ -27,7 +27,9 @@ import { handleError, handleDataFetchError } from '@/src/utils/errorHandler/home
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const SECTION_PADDING = 24;
 const ACTION_GAP = 12;
-const ACTION_CARD_WIDTH = (SCREEN_WIDTH - SECTION_PADDING * 2 - ACTION_GAP * 2) / 3;
+// Floor (and leave 1pt slack) so three cards never exceed the row width: with a
+// fractional screen width, pixel rounding otherwise wraps the 3rd card to a new line.
+const ACTION_CARD_WIDTH = Math.floor((SCREEN_WIDTH - SECTION_PADDING * 2 - ACTION_GAP * 2) / 3) - 1;
 
 interface HomeStats {
   students: number;

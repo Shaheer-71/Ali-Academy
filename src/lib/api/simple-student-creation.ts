@@ -1,5 +1,6 @@
 // lib/api/simple-student-creation.ts
 import { supabase } from '@/src/lib/supabase';
+import { studentEmailFromRollNumber } from '@/src/constants/studentEmail';
 
 interface StudentData {
     full_name: string;
@@ -34,7 +35,7 @@ interface StudentsWithoutPasswords {
 export const createStudentSimple = async (studentData: StudentData, createdBy: string) => {
     try {
         // Generate email from roll number
-        const email = `${studentData.roll_number.toLowerCase()}@aliacademy.com`;
+        const email = studentEmailFromRollNumber(studentData.roll_number);
 
         // Validate required fields
         if (!studentData.full_name || !studentData.roll_number || !studentData.phone_number ||

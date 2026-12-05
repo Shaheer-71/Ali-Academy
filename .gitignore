@@ -85,3 +85,6 @@ android/icon-backup/
 GoogleService-Info.plist
 google-services.json
 .env*.local
+
+# Release signing credentials (never commit)
+android/keystore.properties
