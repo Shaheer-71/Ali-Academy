@@ -26,7 +26,7 @@ import { LectureDetailModal } from '@/src/components/lectures/modals/LectureDeta
 import TopSections from '@/src/components/common/TopSections';
 import { SkeletonBox } from '@/src/components/common/Skeleton';
 import { ErrorModal } from '@/src/components/common/ErrorModal';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router';
 import { pendingNavigation } from '@/src/lib/notifications';
 import { useScreenAnimation } from '@/src/utils/animations';
 import {

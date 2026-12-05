@@ -79,7 +79,7 @@ export const EditAttendanceModal: React.FC<EditAttendanceModalProps> = ({
         >
             <View style={s.root}>
                 <TouchableWithoutFeedback onPress={onClose}>
-                    <View style={StyleSheet.absoluteFillObject} />
+                    <View style={StyleSheet.absoluteFill} />
                 </TouchableWithoutFeedback>
 
                 <View style={[s.sheet, { backgroundColor: colors.background }]}>

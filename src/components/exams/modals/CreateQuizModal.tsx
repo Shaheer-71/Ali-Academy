@@ -330,7 +330,7 @@ const CreateQuizModal: React.FC<CreateQuizModalProps> = ({
 
             <View style={s.root}>
                 <TouchableWithoutFeedback onPress={() => setModalVisible(false)}>
-                    <View style={StyleSheet.absoluteFillObject} />
+                    <View style={StyleSheet.absoluteFill} />
                 </TouchableWithoutFeedback>
                     <View style={[modalShell.sheet, { backgroundColor: colors.background, maxHeight: SHEET_HEIGHT, paddingBottom: bottomInset }]}>
 

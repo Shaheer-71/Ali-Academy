@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, memo, useCallback } from 'react';
 import {
     Modal, View, Text, FlatList, TouchableOpacity, TouchableWithoutFeedback,
-    StyleSheet, Dimensions, Platform, ActivityIndicator, InteractionManager,
+    StyleSheet, Dimensions, Platform, ActivityIndicator,
 } from 'react-native';
 import { X, ChevronLeft, PenLine, BookOpen, Award } from 'lucide-react-native';
 import { TextSizes } from '@/src/styles/TextSizes';
@@ -230,7 +230,7 @@ const BulkResultsModal: React.FC<BulkResultsModalProps> = ({
     // ── FlatList render functions ────────────────────────────────────────────
     const handleSelectQuiz = useCallback((quiz: any) => {
         setTransitioning(true);
-        InteractionManager.runAfterInteractions(() => {
+        requestAnimationFrame(() => {
             setSelectedQuiz(quiz);
             setTransitioning(false);
         });
@@ -358,7 +358,7 @@ const BulkResultsModal: React.FC<BulkResultsModalProps> = ({
                             data={selectedQuizResults}
                             keyExtractor={keyExtractor}
                             renderItem={renderResultItem}
-                            ListHeaderComponent={summaryHeader}
+                            ListHeaderComponent={summaryHeader ?? undefined}
                             contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 40 }}
                             showsVerticalScrollIndicator={false}
                             removeClippedSubviews={Platform.OS === 'android'}

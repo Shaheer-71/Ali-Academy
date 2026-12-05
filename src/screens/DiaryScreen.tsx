@@ -29,7 +29,7 @@ import { useDiaryAssignments } from '@/src/hooks/useDiaryAssignments';
 import { useDiaryFilters } from '../hooks/useDiaryFilters';
 import { useDiaryForm } from '../hooks/useDiaryForm';
 import styles from '../components/diary/styles';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router';
 import { useScreenAnimation } from '@/src/utils/animations';
 import { Animated } from 'react-native';
 import { pendingNavigation } from '@/src/lib/notifications';

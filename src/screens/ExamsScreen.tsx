@@ -23,7 +23,7 @@ import StudentMarkModal from '../components/exams/modals/StudentMarkModal';
 import StudentResultsListModal from '../components/exams/modals/StudentResultsListModal';
 import { supabase } from '@/src/lib/supabase';
 import { pendingNavigation } from '@/src/lib/notifications';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router';
 import { useScreenAnimation } from '@/src/utils/animations';
 import { handleError } from '@/src/utils/errorHandler/homeErrorHandler';
 import { TextSizes } from '@/src/styles/TextSizes';

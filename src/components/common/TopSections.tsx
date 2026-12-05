@@ -14,8 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const { height: WINDOW_HEIGHT } = Dimensions.get('window');
-import { useRoute } from '@react-navigation/native';
-import { useRouter } from 'expo-router';
+import { useRoute, useRouter } from 'expo-router';
 import { Settings, Moon, Sun, Bell, X, CheckCheck, Trash2, SlidersHorizontal } from 'lucide-react-native';
 import { useTheme } from '@/src/contexts/ThemeContext';
 import { useAuth } from '@/src/contexts/AuthContext';

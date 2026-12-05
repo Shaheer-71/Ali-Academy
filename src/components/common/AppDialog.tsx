@@ -117,7 +117,7 @@ export const AppDialog: React.FC<AppDialogProps> = ({
     if (inline) {
         if (!visible) return null;
         return (
-            <View style={[StyleSheet.absoluteFillObject, { zIndex: 999 }]}>
+            <View style={[StyleSheet.absoluteFill, { zIndex: 999 }]}>
                 {content}
             </View>
         );

@@ -232,7 +232,7 @@ export default function UploadLectureModal({
 
             <View style={s.root}>
                 <TouchableWithoutFeedback onPress={isSubmitting ? undefined : onClose}>
-                    <View style={StyleSheet.absoluteFillObject} />
+                    <View style={StyleSheet.absoluteFill} />
                 </TouchableWithoutFeedback>
 
                 <View style={[modalShell.sheet, { backgroundColor: colors.background, height: SHEET_HEIGHT }]}>

@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, memo, useMemo } from 'react';
 import {
     Modal, View, Text, FlatList, TouchableOpacity, TouchableWithoutFeedback,
     TextInput, ActivityIndicator, StyleSheet, Dimensions, Platform,
-    InteractionManager,
 } from 'react-native';
 import { X, ChevronLeft, Save, UserX, BookOpen, PenLine, Lock } from 'lucide-react-native';
 import { TextSizes } from '@/src/styles/TextSizes';
@@ -445,7 +444,7 @@ const BulkMarkingModal: React.FC<BulkMarkingModalProps> = ({
     // ── FlatList render functions ────────────────────────────────────────────
     const handleSelectQuiz = useCallback((quiz: any) => {
         setTransitioning(true);
-        InteractionManager.runAfterInteractions(() => {
+        requestAnimationFrame(() => {
             setSelectedQuiz(quiz);
             setSelectedTotalMarks(quiz.total_marks ?? 100);
             setTransitioning(false);
@@ -593,7 +592,7 @@ const BulkMarkingModal: React.FC<BulkMarkingModalProps> = ({
         >
             <View style={s.root}>
                 <TouchableWithoutFeedback onPress={onClose}>
-                    <View style={StyleSheet.absoluteFillObject} />
+                    <View style={StyleSheet.absoluteFill} />
                 </TouchableWithoutFeedback>
                 <View style={[s.sheet, { backgroundColor: colors.background, height: SHEET_HEIGHT, paddingBottom: bottomInset }]}>
                     <View style={[s.header, { borderBottomColor: colors.border }]}>

@@ -22,7 +22,7 @@ import {
     Class, Subject, TimetableEntryWithDetails,
     CreateTimetableEntry, DAYS_ORDER, ThemeColors, DayOfWeek,
 } from '@/src/types/timetable';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router';
 import { pendingNavigation } from '@/src/lib/notifications';
 import { useScreenAnimation } from '@/src/utils/animations';
 import {

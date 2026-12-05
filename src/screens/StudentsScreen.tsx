@@ -1222,7 +1222,7 @@ export default function StudentsScreen() {
                                     <Modal transparent animationType="fade" onRequestClose={() => setShowDobPicker(false)}>
                                         <View style={{ flex: 1, justifyContent: 'flex-end' }}>
                                             <TouchableWithoutFeedback onPress={() => setShowDobPicker(false)}>
-                                                <View style={StyleSheet.absoluteFillObject} />
+                                                <View style={StyleSheet.absoluteFill} />
                                             </TouchableWithoutFeedback>
                                             <View style={[fm.pickerSheet, { backgroundColor: colors.cardBackground }]}>
                                                 <View style={[fm.pickerHeader, { borderBottomColor: colors.border }]}>

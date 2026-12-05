@@ -177,7 +177,6 @@ function RootLayoutNav() {
       // Re-hide system navigation bar every time app comes to foreground
       if (Platform.OS === 'android') {
         NavigationBar.setVisibilityAsync('hidden');
-        NavigationBar.setBehaviorAsync('overlay-swipe');
       }
 
       const response = await Notifications.getLastNotificationResponseAsync();
@@ -290,7 +289,6 @@ export default function RootLayout() {
       SplashScreen.hideAsync();
       if (Platform.OS === 'android') {
         NavigationBar.setVisibilityAsync('hidden');
-        NavigationBar.setBehaviorAsync('overlay-swipe');
       }
       // Keep custom splash visible for at least 1.5s after fonts load
       const t = setTimeout(() => setSplashVisible(false), 3000);

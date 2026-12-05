@@ -34,7 +34,6 @@ export default function TeacherLayout() {
     useEffect(() => {
         if (Platform.OS === 'android') {
             NavigationBar.setVisibilityAsync('hidden');
-            NavigationBar.setBehaviorAsync('overlay-swipe');
         }
     }, []);
 

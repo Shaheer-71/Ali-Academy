@@ -22,7 +22,7 @@ import { AttendanceRecordCard } from '@/src/components/attendance/AttendanceReco
 import { PostAttendanceButton } from '@/src/components/attendance/PostAttendanceButton';
 import { EmptyState } from '@/src/components/attendance/EmptyState';
 import { EditAttendanceModal } from '@/src/components/attendance/modals/EditAttendanceModal';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router';
 import { useScreenAnimation } from '@/src/utils/animations';
 import { ErrorModal } from '@/src/components/common/ErrorModal';
 import { AppDialog } from '@/src/components/common/AppDialog';
@@ -422,7 +422,7 @@ const [editModalVisible, setEditModalVisible] = useState(false);
             <Modal transparent animationType="fade" onRequestClose={() => setPickerTarget(null)}>
               <View style={{ flex: 1, justifyContent: 'flex-end' }}>
                 <TouchableWithoutFeedback onPress={() => setPickerTarget(null)}>
-                  <View style={StyleSheet.absoluteFillObject} />
+                  <View style={StyleSheet.absoluteFill} />
                 </TouchableWithoutFeedback>
                 <View style={[s.pickerSheet, { backgroundColor: colors.cardBackground }]}>
                   <View style={[s.pickerHeader, { borderBottomColor: colors.border }]}>
